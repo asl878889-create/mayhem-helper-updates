@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<style>
+html,body{margin:0;width:100%;height:100%;background:transparent;overflow:hidden;user-select:none}
+#b{width:44px;height:44px;margin:2px;border-radius:12px;cursor:pointer;display:block;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6));opacity:.85;transition:opacity .15s}
+#b:hover{opacity:1}
+</style></head>
+<body><img id="b" src="icon.png" alt="" title="點一下開啟大亂鬥助手（可拖曳）" draggable="false">
+<script>
+// 拖曳移動；沒移動就當作點擊
+let down=null,moved=false;
+const b=document.getElementById("b");
+b.addEventListener("mousedown",e=>{down={x:e.screenX,y:e.screenY};moved=false;});
+window.addEventListener("mousemove",e=>{
+  if(!down)return;const dx=e.screenX-down.x,dy=e.screenY-down.y;
+  if(Math.abs(dx)+Math.abs(dy)>3){moved=true;window.mayhemDesktop.bubbleMove(dx,dy);down={x:e.screenX,y:e.screenY};}
+});
+window.addEventListener("mouseup",()=>{if(down&&!moved)window.mayhemDesktop.win("open");down=null;});
+</script></body></html>

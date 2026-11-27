@@ -23,9 +23,9 @@ const T0 = Date.now();
 /* ---------- 視窗 ---------- */
 function createPanel() {
   const wa = screen.getPrimaryDisplay().workArea;
-  const w = 470, h = Math.min(860, wa.height - 40);
+  const w = 400, h = Math.min(480, wa.height - 40);
   panel = new BrowserWindow({
-    width: w, height: h, x: wa.x + wa.width - w - 20, y: wa.y + 20, minWidth: 360, minHeight: 300,
+    width: w, height: h, x: wa.x + wa.width - w - 20, y: wa.y + 20, minWidth: 320, minHeight: 240,
     title: "大亂鬥助手", icon: path.join(__dirname, "icon.png"), frame: false, show: false,
     alwaysOnTop: true, backgroundColor: "#070d14",
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, backgroundThrottling: false },
@@ -34,6 +34,8 @@ function createPanel() {
   panel.loadFile(path.join(__dirname, "app", "index.html"));
   panel.webContents.setWindowOpenHandler(({ url }) => { require("electron").shell.openExternal(url); return { action: "deny" }; });
   panel.on("close", (e) => { if (!app.isQuitting) { e.preventDefault(); panel.hide(); } });
+  panel.on("show", () => syncBubble());
+  panel.on("hide", () => syncBubble());
 }
 function createOverlay() {
   const d = screen.getPrimaryDisplay();
@@ -49,6 +51,20 @@ function createOverlay() {
   overlay.loadFile(path.join(__dirname, "overlay.html"));
   overlay.once("ready-to-show", () => overlay.showInactive());
 }
+let bubble = null;
+function createBubble() {
+  const wa = screen.getPrimaryDisplay().workArea;
+  bubble = new BrowserWindow({
+    width: 48, height: 48, x: wa.x + wa.width - 70, y: wa.y + Math.round(wa.height * 0.45),
+    frame: false, transparent: true, resizable: false, skipTaskbar: true, hasShadow: false,
+    alwaysOnTop: true, show: false, focusable: false,
+    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true },
+  });
+  bubble.setAlwaysOnTop(true, "screen-saver");
+  bubble.loadFile(path.join(__dirname, "bubble.html"));
+}
+// 面板收起時顯示小按鈕，展開時藏起來
+function syncBubble() { if (!bubble || !panel) return; if (panel.isVisible()) bubble.hide(); else bubble.showInactive(); }
 const send = (w, ch, data) => { if (w && !w.isDestroyed()) w.webContents.send(ch, data); };
 function togglePanel() { if (!panel) return; if (panel.isVisible()) panel.hide(); else panel.showInactive(); }
 
@@ -223,8 +239,12 @@ ipcMain.on("verdicts", (_e, list) => { send(overlay, "cards", list); });
 ipcMain.on("recorded", (_e, d) => { send(overlay, "toast", d); });
 ipcMain.on("build", (_e, d) => { send(overlay, "build", d); });
 ipcMain.on("ready", () => { if (inGame && lastKey) send(panel, "champ", { key: lastKey, name: "", newGame: false }); });
+ipcMain.on("bubble-move", (_e, d) => {
+  if (!bubble) return; const [x, y] = bubble.getPosition(); bubble.setPosition(Math.round(x + d.dx), Math.round(y + d.dy));
+});
 ipcMain.on("win", (_e, a) => {
   if (!panel) return;
+  if (a === "open") { panel.showInactive(); return; }
   if (a === "min" || a === "close") panel.hide();
   else if (a === "opacity") { opaque = !opaque; panel.setOpacity(opaque ? 1 : 0.8); }
 });
@@ -268,6 +288,7 @@ app.whenReady().then(async () => {
   if (!gotLock) return;
   createPanel();
   createOverlay();
+  createBubble();
   const icon = nativeImage.createFromPath(path.join(__dirname, "icon.png")).resize({ width: 16, height: 16 });
   tray = new Tray(icon);
   tray.setToolTip("大亂鬥助手（Ctrl+Shift+H 開面板）");

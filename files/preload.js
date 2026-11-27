@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld("mayhemDesktop", {
   onBuildReq: on("buildreq"),
   ready: () => ipcRenderer.send("ready"),
   win: (a) => ipcRenderer.send("win", a),
+  bubbleMove: (dx, dy) => ipcRenderer.send("bubble-move", { dx, dy }),
   names: (list) => ipcRenderer.send("names", list),
   verdicts: (list) => ipcRenderer.send("verdicts", list),
   recorded: (d) => ipcRenderer.send("recorded", d),

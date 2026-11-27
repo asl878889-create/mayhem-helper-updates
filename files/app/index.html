@@ -185,6 +185,18 @@ html.desktop input[type=text]{background:#060b11;border-color:#2a3a48}
 html.desktop ::-webkit-scrollbar{width:8px}
 html.desktop ::-webkit-scrollbar-thumb{background:#3a3220;border-radius:4px}
 html.desktop ::-webkit-scrollbar-track{background:transparent}
+html.desktop #cinfo .stats,html.desktop .legend,html.desktop #cinfo .note{display:none}
+html.desktop label{font-size:0;gap:0}
+html.desktop label input[type=text]{font-size:14px}
+html.desktop .rrow img,html.desktop .rrow .noimg{width:26px;height:26px}
+html.desktop .rrow{grid-template-columns:1.6em 26px minmax(0,1fr) auto;padding:2px 8px 2px 2px}
+html.desktop .rrow .rwhy{display:none}
+html.desktop .rtop{gap:6px}
+html.desktop .rtop h2{font-size:.9rem}
+html.desktop .chip{padding:2px 10px;font-size:.8rem}
+html.desktop .rtop input{min-width:90px;padding:4px 8px}
+html.desktop .panel{padding:8px 10px}
+html.desktop input[type=text]{padding:5px 8px}
 #dtbar{position:fixed;inset:0 0 auto 0;height:34px;display:flex;align-items:center;gap:8px;padding:0 0 0 10px;z-index:10;
   background:linear-gradient(180deg,#0f1c2a,#0a131c);border-bottom:1px solid #6b5a33;-webkit-app-region:drag;user-select:none}
 #dtbar img{width:20px;height:20px}
@@ -358,7 +370,7 @@ function bandsHTML(){
       <span class="rmain"><span class="rline"><span class="bn">${esc(x.n)}</span>${a.tier!=null?`<span class="bt t${a.tier}">T${a.tier}</span>`:""}${x.sc.syn>0?'<span class="bsyn">加乘</span>':x.sc.syn<0?'<span class="bcon">衝突</span>':""}${pn.length?`<span class="bpot" title="可搭配：${esc(pn.slice(0,12).join("、"))}">可組 ${pn.length}</span>`:""}</span>
       ${why?`<span class="rwhy">${esc(why)}</span>`:""}</span>
       <span class="bs">${rel(x.sc.total)}</span></button>`;};
-  const SHOW=q?items.length:20;
+  const SHOW=q?items.length:(document.documentElement.classList.contains("desktop")?6:20);
   const top=items.slice(0,SHOW),more=items.slice(SHOW);
   const nGo=items.filter(x=>x.sc.total>=bl+3).length;
   return`<p class="legend small"><span class="lg go"></span>明顯好（比${TIERZH[col]}色平均高 3 分以上，${nGo} 個）<span class="lg ok"></span>普通 <span class="lg no"></span>低於平均，畫面上三張都這樣就刷新</p>
