@@ -340,7 +340,7 @@ app.whenReady().then(async () => {
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: "開啟／隱藏面板（Ctrl+Shift+H）", click: togglePanel },
     { label: "立即讀卡（Ctrl+Shift+S）", click: () => scanOnce(true) },
-    { label: "顯示／隱藏出裝（Ctrl+Shift+B）", click: () => send(overlay, "build", { toggle: true }) },
+    { label: "換出裝位置／隱藏（Ctrl+Shift+B）", click: () => send(overlay, "build", { toggle: true }) },
     { type: "separator" },
     { label: "以系統管理員身分重開（遊戲中快捷鍵沒反應時用）", click: relaunchAsAdmin },
     { label: "結束大亂鬥助手", click: () => { app.isQuitting = true; app.quit(); } },

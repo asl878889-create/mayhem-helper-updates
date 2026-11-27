@@ -11,12 +11,15 @@ html,body{margin:0;width:100%;height:100%;background:transparent;overflow:hidden
 .reroll{background:#2a0c0cdd;border-color:#e2595b;color:#ffb3b3}
 .weak{background:#1a1f26cc;border-color:#6d7a86;color:#c3ccd4}
 @keyframes pop{from{opacity:0;transform:translate(-50%,-80%)}to{opacity:1;transform:translate(-50%,-100%)}}
-#toast{position:absolute;left:50%;top:4px;transform:translateX(-50%);background:#0b141dd9;color:#e8e2d0;border:1px solid #6b5a33;
+#toast{position:absolute;left:50%;top:46px;transform:translateX(-50%);background:#0b141dd9;color:#e8e2d0;border:1px solid #6b5a33;
   border-radius:5px;padding:3px 10px;font-size:12px;opacity:0;transition:opacity .3s;white-space:nowrap}
 #toast.on{opacity:1}
-#build{position:absolute;left:8px;top:8px;background:#0b141dd9;border:1px solid #6b5a33;border-radius:6px;padding:4px 6px;
+#build{position:absolute;left:50%;top:4px;transform:translateX(-50%);background:#0b141dd9;border:1px solid #6b5a33;border-radius:6px;padding:4px 6px;
   display:flex;align-items:center;gap:6px;color:#8d9aa6;font-size:11px;transition:opacity .3s}
 #build.off,#build.nogame{display:none}
+#build.p1{left:8px;top:42%;transform:none}
+#build.p2{left:auto;right:8px;top:42%;transform:none}
+#build.p3{left:8px;top:auto;bottom:22%;transform:none}
 #build .x{pointer-events:auto;cursor:pointer;color:#8d9aa6;font-size:13px;padding:0 2px 0 4px;line-height:1}
 #build .x:hover{color:#ff8a8a}
 #build:empty{display:none}
@@ -43,13 +46,19 @@ window.mayhemDesktop.onToast(d=>{
 const bd=document.getElementById("build");
 // 出裝常駐左上角；Ctrl+Shift+B 切換顯示
 bd.classList.add("nogame");
+// Ctrl+Shift+B 輪流換位置：上方中間 → 左邊中間 → 右邊中間 → 左下 → 隱藏
+const POS=["","p1","p2","p3","off"];let pos=0;
+try{pos=Math.max(0,POS.indexOf(localStorage.getItem("buildPos")||""));}catch{}
+function applyPos(){bd.classList.remove("p1","p2","p3","off");if(POS[pos])bd.classList.add(POS[pos]);try{localStorage.setItem("buildPos",POS[pos]);}catch{}}
+function cyclePos(){pos=(pos+1)%POS.length;applyPos();}
+applyPos();
 window.mayhemDesktop.onBuild(d=>{
-  if(d.toggle){bd.classList.toggle("off");return;}
+  if(d.toggle){cyclePos();return;}
   if(!d.rows)return;
   bd.innerHTML=d.rows.map(r=>`<div class="g${r.k==="先"?" first":""}"><span>${esc(r.k)}</span>${r.items.map(i=>i.icon?`<img src="${i.icon}" alt="" title="${esc(i.n)}">`:`<span>${esc(i.n)}</span>`).join("")}</div>`).join("");
 });
 // 只在遊戲中顯示；遊戲結束就消失，下一場開局再出現
-window.mayhemDesktop.onGame(d=>{bd.classList.toggle("nogame",!d.on);if(d.on)bd.classList.remove("off");if(!d.on)window.mayhemDesktop.overlayMouse(false);});
+window.mayhemDesktop.onGame(d=>{bd.classList.toggle("nogame",!d.on);if(d.on&&POS[pos]==="off"){pos=0;applyPos();}if(!d.on)window.mayhemDesktop.overlayMouse(false);});
 // 滑鼠移到 ✕ 上才接收點擊，其餘地方照樣穿透到遊戲
 bd.addEventListener("mouseover",e=>{if(e.target.closest(".x"))window.mayhemDesktop.overlayMouse(true);});
 bd.addEventListener("mouseout",e=>{if(e.target.closest(".x"))window.mayhemDesktop.overlayMouse(false);});
