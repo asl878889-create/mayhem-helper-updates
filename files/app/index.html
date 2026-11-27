@@ -446,16 +446,15 @@ function itemRow(k,g,extra){
   if(!g)return"";const wr=g.play?g.win/g.play:0;
   return`<div class="irow"><span class="k">${k}</span><div class="main"><div class="line">${g.items.map(itemIcon).join('<span class="arrow">→</span>')}</div><div class="meta">${(extra||"").trim()}</div></div><span class="wr">勝率 ${pct(wr)}<br>${g.play.toLocaleString()} 場</span></div>`;
 }
-/* 出裝摘要（桌面疊加層用）：與 renderPlan 相同的排序 */
+/* 出裝摘要（桌面疊加層用，常駐左上角）：與 renderPlan 相同的排序 */
 function buildSummary(){
   const c=champ();if(!c)return null;
-  const n=S.picks.filter(Boolean).length,cnt=pickTags();
-  const p0=S.picks[0];
-  if(n===1&&p0){const f=firstItem(archOf(p0.name));return f?{title:"第一件大裝先買",rows:[{k:"先買",items:[f.n]}]}:null;}
-  if(n<2)return null;
+  const cnt=pickTags(),p0=S.picks[0];
   const rows=[];
-  if(c.boots)rows.push({k:"鞋子",items:c.boots.items});
-  if(c.core)rows.push({k:"核心",items:c.core.items});
+  const f=p0?firstItem(archOf(p0.name)):null;
+  if(f)rows.push({k:"先",items:[f.n]});
+  if(c.core)rows.push({k:"核心",items:c.core.items.filter(n=>!f||n!==f.n)});
+  if(c.boots)rows.push({k:"鞋",items:c.boots.items});
   const used=new Set([...(c.core?c.core.items:[]),...(c.boots?c.boots.items:[])]);
   const later=[];
   ["fourth","fifth","sixth"].forEach(k=>{
@@ -463,8 +462,8 @@ function buildSummary(){
     const best=cands.map(g=>({g,sc:itemScore(g,cnt)})).sort((a,b)=>b.sc.total-a.sc.total)[0];
     best.g.items.forEach(x=>{used.add(x);later.push(x);});
   });
-  if(later.length)rows.push({k:"之後",items:later});
-  return{title:"出裝（第 3 輪前買好）",rows};
+  if(later.length)rows.push({k:"後",items:later});
+  return{title:"",rows};
 }
 function sendBuild(show){
   if(!window.mayhemDesktop)return;

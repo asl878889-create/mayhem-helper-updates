@@ -51,6 +51,7 @@ function createOverlay() {
   overlay.setContentProtection(true);   // 截圖讀卡時不要拍到自己的標籤
   overlay.loadFile(path.join(__dirname, "overlay.html"));
   overlay.once("ready-to-show", () => overlay.showInactive());
+  overlay.webContents.on("did-finish-load", () => send(panel, "buildreq"));   // 疊加層載入後補送出裝
 }
 let bubble = null;
 function createBubble() {
@@ -254,7 +255,7 @@ ipcMain.on("win", (_e, a) => {
 const KEYS = [
   ["H", "開／關面板", () => togglePanel()],
   ["S", "立即讀卡", () => scanOnce(true)],
-  ["B", "顯示出裝", () => send(panel, "buildreq")],
+  ["B", "顯示／隱藏出裝", () => send(overlay, "build", { toggle: true })],
   ["O", "面板半透明", () => { if (!panel) return; opaque = !opaque; panel.setOpacity(opaque ? 1 : 0.8); }],
 ];
 let keyReport = "";
@@ -296,7 +297,7 @@ app.whenReady().then(async () => {
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: "開啟／隱藏面板（Ctrl+Shift+H）", click: togglePanel },
     { label: "立即讀卡（Ctrl+Shift+S）", click: () => scanOnce(true) },
-    { label: "顯示出裝（Ctrl+Shift+B）", click: () => send(panel, "buildreq") },
+    { label: "顯示／隱藏出裝（Ctrl+Shift+B）", click: () => send(overlay, "build", { toggle: true }) },
     { type: "separator" },
     { label: "以系統管理員身分重開（遊戲中快捷鍵沒反應時用）", click: relaunchAsAdmin },
     { label: "結束大亂鬥助手", click: () => { app.isQuitting = true; app.quit(); } },

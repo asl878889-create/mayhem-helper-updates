@@ -14,16 +14,14 @@ html,body{margin:0;width:100%;height:100%;background:transparent;overflow:hidden
 #toast{position:absolute;left:50%;top:12%;transform:translateX(-50%);background:#0b141dee;color:#e8e2d0;border:1px solid #c8aa6e;
   border-radius:8px;padding:8px 16px;font-size:15px;opacity:0;transition:opacity .3s;white-space:nowrap}
 #toast.on{opacity:1}
-#build{position:absolute;right:16px;top:30%;background:#0b141def;border:1px solid #c8aa6e;border-radius:8px;padding:10px 12px;color:#e8e2d0;
-  display:flex;flex-direction:column;gap:8px;opacity:0;transition:opacity .3s;box-shadow:0 6px 20px rgba(0,0,0,.6);max-width:360px}
-#build.on{opacity:1}
-#build h4{margin:0;font-size:15px;color:#f0c96a;letter-spacing:.04em}
-#build .r{display:flex;align-items:center;gap:8px}
-#build .k{font-size:12px;color:#8d9aa6;width:2.6em;flex:none}
-#build .its{display:flex;flex-wrap:wrap;gap:4px}
-#build .it{display:flex;flex-direction:column;align-items:center;width:52px;font-size:11px;text-align:center;line-height:1.2}
-#build img{width:40px;height:40px;border-radius:4px;border:1px solid #3a3220}
-#build .hint{font-size:11px;color:#8d9aa6}
+#build{position:absolute;left:8px;top:8px;background:#0b141dd9;border:1px solid #6b5a33;border-radius:6px;padding:4px 6px;
+  display:flex;align-items:center;gap:6px;color:#8d9aa6;font-size:11px;transition:opacity .3s}
+#build.off{opacity:0}
+#build:empty{display:none}
+#build .g{display:flex;align-items:center;gap:2px}
+#build .g+.g{border-left:1px solid #2a3a48;padding-left:6px}
+#build img{width:28px;height:28px;border-radius:3px;border:1px solid #3a3220;display:block}
+#build .g.first img{border-color:#f0c96a;box-shadow:0 0 0 1px #f0c96a}
 </style></head>
 <body><div id="tags"></div><div id="toast"></div><div id="build"></div>
 <script>
@@ -40,9 +38,11 @@ window.mayhemDesktop.onToast(d=>{
   toast.textContent=d.text;toast.classList.add("on");clearTimeout(toastT);
   toastT=setTimeout(()=>toast.classList.remove("on"),d.ms||4000);
 });
-const bd=document.getElementById("build");let buildT=null;
+const bd=document.getElementById("build");
+// 出裝常駐左上角；Ctrl+Shift+B 切換顯示
 window.mayhemDesktop.onBuild(d=>{
-  bd.innerHTML=`<h4>${esc(d.title)}</h4>`+d.rows.map(r=>`<div class="r"><span class="k">${esc(r.k)}</span><div class="its">${r.items.map(i=>`<div class="it">${i.icon?`<img src="${i.icon}" alt="">`:""}<span>${esc(i.n)}</span></div>`).join("")}</div></div>`).join("")+`<div class="hint">Ctrl+Shift+B 再看一次</div>`;
-  if(d.show){bd.classList.add("on");clearTimeout(buildT);buildT=setTimeout(()=>bd.classList.remove("on"),15000);}
+  if(d.toggle){bd.classList.toggle("off");return;}
+  if(!d.rows)return;
+  bd.innerHTML=d.rows.map(r=>`<div class="g${r.k==="先"?" first":""}"><span>${esc(r.k)}</span>${r.items.map(i=>i.icon?`<img src="${i.icon}" alt="" title="${esc(i.n)}">`:`<span>${esc(i.n)}</span>`).join("")}</div>`).join("");
 });
 </script></body></html>
