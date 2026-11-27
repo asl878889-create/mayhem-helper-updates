@@ -1,6 +1,6 @@
 {
- "version": "2.0",
- "notes": "右側面板縮小",
+ "version": "2.1",
+ "notes": "卡片標籤變扁",
  "files": {
   "app/aug_icons.json": "9e0b798b7918546d52711a95cab964f9e769bd785705948a1717d80d34b3b15f",
   "app/augments.json": "cc45395e0989116e58dc292c150a2aa055130b794f8cf218446336fea4d5ac25",
@@ -12,7 +12,7 @@
   "bubble.html": "a77ef229728b87ef0e69ec47415bdf574e191d32782fecf4bc7d213b47ea31d9",
   "icon.png": "4cbca280fc5adb63d3cc5d49d1c1bc74cdcbeef27ff8a78c741e6564d635b1bf",
   "main.js": "5a7355f33d605cc984862877bbaaacd2458aed74a25e17cec86e42f610c7e781",
-  "overlay.html": "32968f470bde3c16548d20ec2947e083b7052b74188db9740c852e46def9c701",
+  "overlay.html": "c5dffbb10cc9d2014b59141460bdb17a226cc6b1c4816b14b1ee95fa17bf068a",
   "package.json": "bb7e4cc18f9f2b18daba9df3b2e8c291e7bd1e2eaa1290d04c0bb0c0d865be59",
   "preload.js": "59c54719bc3add59eb8634ee2012b162e87b0f7df17d4eaa35f27ea5d9cbbeb7",
   "scanner.js": "3271743af4efd93abec4f3b0df7a0b6df6add651c781e8dc0ed0ed2c66632eec",
