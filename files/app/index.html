@@ -540,7 +540,7 @@ function renderAll(){renderChamp();renderTabs();renderRound();renderRecap();rend
 $("champ").addEventListener("input",e=>{
   const v=e.target.value.trim();const hit=Object.values(CH).find(c=>c.name===v||c.key.toLowerCase()===v.toLowerCase());
   const nk=hit?hit.key:v;if(nk===S.champ)return;
-  S.champ=nk;S.picks=[null,null,null,null];S.rows=[[],[],[],[]];S.round=0;buildModel();save();renderAll();
+  S.champ=nk;S.picks=[null,null,null,null];S.seen=[];S.rows=[[],[],[],[]];S.round=0;buildModel();save();renderAll();
 });
 $("tabs").onclick=e=>{const b=e.target.closest(".tab");if(!b)return;S.round=+b.dataset.r;save();renderTabs();renderRound();};
 $("round").addEventListener("compositionstart",e=>{if(e.target.id==="aq")COMPOSING=true;});
@@ -556,7 +556,7 @@ $("round").addEventListener("click",e=>{
   if(bc){S.picks[S.round]={name:bc.dataset.aug};S.autoRec=null;
     if(S.round<3){S.round++;S.colors[S.round]=S.colors[S.round]||S.colors[S.round-1];}QUERY="";save();renderAll();window.scrollTo({top:0,behavior:"smooth"});return;}
   if(e.target.id==="unlock"){for(let k=S.round;k<4;k++)S.picks[k]=null;save();renderAll();return;}
-  if(e.target.id==="reset"){S.picks=[null,null,null,null];S.rows=[[],[],[],[]];S.round=0;QUERY="";save();renderAll();}
+  if(e.target.id==="reset"){S.picks=[null,null,null,null];S.seen=[];S.rows=[[],[],[],[]];S.round=0;QUERY="";save();renderAll();}
 });
 
 /* 桌面版：自動偵測英雄（Riot Live Client Data API，由桌面程式提供） */
@@ -564,13 +564,15 @@ function applyChamp(key,name,newGame){
   const hit=CH[key]||Object.values(CH).find(c=>c.name===name||c.key.toLowerCase()===String(key).toLowerCase());
   if(!hit)return;
   if(hit.key===S.champ&&!newGame)return;
-  S.champ=hit.key;S.picks=[null,null,null,null];S.rows=[[],[],[],[]];S.round=0;QUERY="";
+  S.champ=hit.key;S.picks=[null,null,null,null];S.seen=[];S.rows=[[],[],[],[]];S.round=0;QUERY="";
   $("champ").value=hit.name;buildModel();save();renderAll();
 }
 let PENDING=null;
 if(window.mayhemDesktop){
   document.documentElement.classList.add("desktop");document.documentElement.dataset.theme="dark";
   var PENDING_UNDO=false;
+  // 這組卡名是不是之前某一輪看過的（2 張以上相同）
+  function seenRound(names){const s=S.seen||[];for(let i=0;i<s.length;i++)if(s[i]&&names.filter(n=>s[i].includes(n)).length>=2)return i;return -1;}
   const bar=document.createElement("div");bar.id="dtbar";
   bar.innerHTML=`<img src="${document.querySelector('link[rel=icon]').href}" alt=""><span class="t">大亂鬥助手</span><span class="s" id="live"></span>
     <button type="button" data-w="opacity" title="半透明（Ctrl+Shift+O）">◐</button><button type="button" data-w="min" title="縮小（Ctrl+Shift+H 叫回）">─</button><button type="button" class="x" data-w="close" title="關閉">✕</button>`;
@@ -586,7 +588,11 @@ if(window.mayhemDesktop){
     // 永遠標示「第一個還沒選的輪」，已選的輪鎖住不動
     // 4 輪都選完還出現卡（英雄技能強化等額外選卡）：照樣標示，用最後一輪的分數，不記錄
     const SKC=["重金屬","力量金屬","鞭擊金屬","末日金屬"];
-    const r0=S.picks.findIndex(p=>!p),extra=r0<0||!!(cards[0]&&cards[0].extra)||cards.some(c=>SKC.includes(c.name)),r=r0<0?S.picks.length-1:extra?Math.max(0,r0-1):r0;
+    const isSk=!!(cards[0]&&cards[0].extra)||cards.some(c=>SKC.includes(c.name));
+    // 之前某一輪看過的同一組卡（例如先關掉選卡畫面、晚點再選）：還是算那一輪
+    const mr=isSk?-1:seenRound(cards.map(c=>c.name));
+    const r0=mr>=0?mr:S.picks.findIndex(p=>!p),extra=isSk||r0<0,r=r0<0?S.picks.length-1:isSk?Math.max(0,r0-1):r0;
+    if(!extra){S.seen=S.seen||[];S.seen[r]=[...new Set([...(S.seen[r]||[]),...cards.map(c=>c.name)])];}
     if(!model){window.mayhemDesktop.verdicts([]);return;}
     const sc=cards.map(c=>({c,a:AUG[c.name],s:scoreOf(c.name,r)}));
     const best=sc.reduce((x,y)=>y.s.total>x.s.total?y:x);
@@ -612,10 +618,11 @@ if(window.mayhemDesktop){
   window.mayhemDesktop.onClosed(d=>{
     // 只記你實際點的那張（卡片消失時滑鼠所在的卡）；抓不到就不亂記，請你在面板點
     const p=d&&d.chosen?{name:d.chosen}:null;LASTV=[];
-    if((d&&d.extra)||(d&&(d.names||[]).some(n=>["重金屬","力量金屬","鞭擊金屬","末日金屬"].includes(n)))||S.picks.findIndex(x=>!x)<0)return;   // 追加／額外選卡不記錄
-    if(!p){window.mayhemDesktop.recorded({text:"沒抓到你選哪張，請開面板點一下",ms:4000});return;}
-    const r=S.picks.findIndex(x=>!x);
-    if(!p||!model||r<0)return;
+    if((d&&d.extra)||(d&&(d.names||[]).some(n=>["重金屬","力量金屬","鞭擊金屬","末日金屬"].includes(n))))return;   // 技能強化卡不記錄
+    const mr=seenRound((d&&d.names)||[]),r=mr>=0?mr:S.picks.findIndex(x=>!x);
+    if(r<0||!model)return;
+    if(S.picks[r]&&!S.picks[r].auto)return;   // 你手動選的輪鎖住，不覆蓋
+    if(!p){if(!S.picks[r])window.mayhemDesktop.recorded({text:"沒抓到你選哪張，請開面板點一下",ms:4000});return;}
     S.picks[r]={name:p.name,auto:true};S.autoRec=r;
     S.round=Math.min(3,r+1);if(r<3)S.colors[S.round]=S.colors[S.round]||S.colors[r];
     save();renderAll();
