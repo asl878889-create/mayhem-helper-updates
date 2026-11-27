@@ -1,0 +1,20 @@
+{
+  "name": "mayhem-helper",
+  "productName": "大亂鬥助手",
+  "version": "1.0.0",
+  "description": "ARAM Mayhem augment helper overlay",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "build": "node build.js"
+  },
+  "devDependencies": {
+    "@electron/packager": "18.3.6",
+    "electron": "33.2.1",
+    "resedit": "2.0.2"
+  },
+  "dependencies": {
+    "tesseract.js": "6.0.1",
+    "@tesseract.js-data/chi_tra": "1.0.0"
+  }
+}
