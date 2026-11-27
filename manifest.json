@@ -1,12 +1,12 @@
 {
- "version": "2.5",
- "notes": "修滑鼠卡頓、降低負荷",
+ "version": "2.6",
+ "notes": "4輪選完後的額外選卡也會標示",
  "files": {
   "app/aug_icons.json": "9e0b798b7918546d52711a95cab964f9e769bd785705948a1717d80d34b3b15f",
   "app/augments.json": "cc45395e0989116e58dc292c150a2aa055130b794f8cf218446336fea4d5ac25",
   "app/champions.json": "16c5eebc203ca56b840aedee983414169fa3d5ccd191a0bc7bf4c5b74bed8412",
   "app/combos.json": "8cb472f7c6161b6e765a8c88106e253127cf30c660b1b15a507fd41bce99d48d",
-  "app/index.html": "1a49caed50bc88833dded7cda164289d9a9aad70c0e910b24ea26de83dfe40c6",
+  "app/index.html": "b5ff6e3453c117ae6ea145d6f3e725a67e031814307e2c81461fd6de9b63ee99",
   "app/items.json": "f1144498a00bae1a224ed138f6b934e0ab0b70e11731b0f68dd27604784ddb18",
   "app/notes.json": "84ffd43acf0ec56f14ba1675a30ac045f514a3c0b1b8d7e8481c07769b6c81ff",
   "bubble.html": "a77ef229728b87ef0e69ec47415bdf574e191d32782fecf4bc7d213b47ea31d9",
@@ -17,7 +17,7 @@
   "preload.js": "59c54719bc3add59eb8634ee2012b162e87b0f7df17d4eaa35f27ea5d9cbbeb7",
   "scanner.js": "6da72bde50ba2152fc5003db6d0ef885b1d8766e78d38a040549fa5154f23d5f",
   "updater.js": "24eeb1d75fbd6b55e848904d173d86c5a522346d7b940202b9373e1d6b78ec8d",
-  "version.txt": "b8736b999909049671d0ea075a42b308a5fbe2df1854899123fe09eb0ee9de61",
+  "version.txt": "af3266e6d0f3bba206c2e954c21ff72182e440557702a3f79f4c6bdfb577fed5",
   "使用說明.txt": "2bf1eb8618ade06d7ca7a4e4a73ca9bbde55ddc5c63febf6cb20f09fb10bcdf6"
  }
 }
