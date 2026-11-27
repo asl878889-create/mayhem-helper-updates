@@ -205,7 +205,7 @@ async function scanOnce(diag) {
         else session = { slots: cards.map((c) => ({ cx: c.cx, name: c.name, rerolled: false })) };
         lastClosed = null;
       }
-      session.seen = Date.now();
+      session.seen = Date.now(); session.cursorX = null;
       cards.forEach((c) => {
         let s = session.slots.find((s) => Math.abs(s.cx - c.cx) < W * 0.08);
         if (!s) { s = { cx: c.cx, name: c.name, rerolled: false }; session.slots.push(s); }
@@ -216,10 +216,19 @@ async function scanOnce(diag) {
       send(panel, "cards", cards);
     } else if (session) {
       send(overlay, "cards", []);   // 一沒看到卡片就先收標籤
+      // 卡片剛消失時滑鼠在哪張卡上 = 你點的那張
+      if (session.cursorX == null) session.cursorX = screen.getCursorScreenPoint().x;
       // 卡片消失超過 15 秒才算選完（滑鼠移到卡上的說明、特效、刷新閃爍都不算）
       if (Date.now() - (session.seen || 0) > 15000) {
-        const names = (session.last || []).map((c) => c.name);
-        send(panel, "closed", { names });
+        const last = session.last || [], names = last.map((c) => c.name);
+        let chosen = null;
+        if (session.cursorX != null && last.length) {
+          const near = last.reduce((a, b) => (Math.abs(b.cx - session.cursorX) < Math.abs(a.cx - session.cursorX) ? b : a));
+          const gap = last.length > 1 ? Math.min(...last.slice(1).map((c, i) => Math.abs(c.cx - last[i].cx))) : 400;
+          if (Math.abs(near.cx - session.cursorX) < gap * 0.6) chosen = near.name;   // 滑鼠要落在卡片範圍內才算
+        }
+        log("closed", { names, chosen, cursorX: session.cursorX });
+        send(panel, "closed", { names, chosen });
         send(overlay, "cards", []);
         lastClosed = { time: Date.now(), names, session };
         session = null; misses = 0;

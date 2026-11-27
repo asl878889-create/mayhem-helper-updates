@@ -252,6 +252,7 @@ const itemTag=t=>t==="ulthaste"?"cdr":t;
    第 4～6 件的候選（例如振奮盔甲）不會被拿來當第一件 */
 function firstItem(arches){
   const c=champ();if(!c||!c.core)return null;
+  const ai=augItems();if(ai.length)return{n:ai[0],hit:[],src:"海克斯指定"};
   const want=new Set(arches.flatMap(a=>a.t.map(itemTag)));
   const core=c.core.items;
   let best=null;
@@ -446,16 +447,34 @@ function itemRow(k,g,extra){
   if(!g)return"";const wr=g.play?g.win/g.play:0;
   return`<div class="irow"><span class="k">${k}</span><div class="main"><div class="line">${g.items.map(itemIcon).join('<span class="arrow">→</span>')}</div><div class="meta">${(extra||"").trim()}</div></div><span class="wr">勝率 ${pct(wr)}<br>${g.play.toLocaleString()} 場</span></div>`;
 }
+/* 海克斯指定的裝備（任務／升級類），選到就把這些裝備排最前面 */
+const AUG_ITEMS={"究極九頭蛇":["狂怒九頭蛇","瀆神九頭蛇","泰坦九頭蛇"],"升級狂怒九頭蛇":["狂怒九頭蛇"],
+  "升級無盡之刃":["無盡之刃"],"升級中婭沙漏":["中婭沙漏"],"升級突破天際":["突破天際"],"升級死亡之舞":["死亡之舞"],
+  "升級雷霆風暴":["雷霆風暴"],"升級收藏家":["蒐集者"],"心鋼起來":["雄心之鋼"],"烏莉特的法帽":["死亡之帽","中婭沙漏"],
+  "伊卡西亞殞落":["日炎聖盾","虛偽光彩"],"升級獻祭":["日炎聖盾","虛偽光彩"]};
+function augItems(){
+  const c=champ(),inBuild=new Set(c?[c.core,c.boots,...(c.fourth||[]),...(c.fifth||[])].filter(Boolean).flatMap(g=>g.items):[]);
+  const out=[];
+  S.picks.filter(Boolean).forEach(p=>{
+    let list=(AUG_ITEMS[p.name]||[]).filter(n=>ITEMS[n]||true);
+    if(list.length>1&&(p.name==="升級獻祭"))list=[list.find(n=>inBuild.has(n))||list[0]];   // 二選一：挑此英雄常出的
+    list=[...list].sort((a,b)=>(inBuild.has(b)?1:0)-(inBuild.has(a)?1:0));             // 此英雄常出的排前面
+    list.forEach(n=>{if(!out.includes(n))out.push(n);});
+  });
+  return out;
+}
 /* 出裝摘要（桌面疊加層用，常駐左上角）：與 renderPlan 相同的排序 */
 function buildSummary(){
   const c=champ();if(!c)return null;
   const cnt=pickTags(),p0=S.picks[0];
   const rows=[];
-  const f=p0?firstItem(archOf(p0.name)):null;
-  if(f)rows.push({k:"先",items:[f.n]});
-  if(c.core)rows.push({k:"核心",items:c.core.items.filter(n=>!f||n!==f.n)});
+  const ai=augItems();
+  const f=ai.length?null:(p0?firstItem(archOf(p0.name)):null);
+  const firsts=ai.length?ai:f?[f.n]:[];
+  if(firsts.length)rows.push({k:"先",items:firsts});
+  if(c.core)rows.push({k:"核心",items:c.core.items.filter(n=>!firsts.includes(n))});
   if(c.boots)rows.push({k:"鞋",items:c.boots.items});
-  const used=new Set([...(c.core?c.core.items:[]),...(c.boots?c.boots.items:[])]);
+  const used=new Set([...(c.core?c.core.items:[]),...(c.boots?c.boots.items:[]),...firsts]);
   const later=[];
   ["fourth","fifth","sixth"].forEach(k=>{
     const cands=(c[k]||[]).filter(g=>!g.items.some(x=>used.has(x)));if(!cands.length)return;
@@ -490,7 +509,9 @@ function renderPlan(){
   });
   const title=n>=2?"出裝（第 3 輪前先買好）":"出裝";
   const p0=S.picks[0],a0=p0?archOf(p0.name):[],f0=p0?firstItem(a0):null;
-  const first=p0&&f0?`<p class="firstbuy">第一件大裝先買 ${itemIcon(f0.n)}<span class="small muted">${!a0.length?`第 1 輪「${esc(p0.name)}」沒有明確流派，照統計核心`:f0.hit.length?`配合第 1 輪「${esc(p0.name)}」的${a0.map(a=>a.n).join("／")}（${f0.hit.map(t=>TAGZH[t]).join("、")}）`:`此英雄的核心三件裡沒有${a0.map(a=>a.n).join("／")}的裝備，先照統計核心`}</span></p>`:"";
+  const ai=augItems(),aiFrom=S.picks.filter(p=>p&&AUG_ITEMS[p.name]).map(p=>p.name);
+  const first=ai.length?`<p class="firstbuy">海克斯指定，先做 ${ai.map(itemIcon).join('<span class="arrow">→</span>')}<span class="small muted">（${aiFrom.map(esc).join("、")}的任務／升級需要）</span></p>`
+    :p0&&f0?`<p class="firstbuy">第一件大裝先買 ${itemIcon(f0.n)}<span class="small muted">${!a0.length?`第 1 輪「${esc(p0.name)}」沒有明確流派，照統計核心`:f0.hit.length?`配合第 1 輪「${esc(p0.name)}」的${a0.map(a=>a.n).join("／")}（${f0.hit.map(t=>TAGZH[t]).join("、")}）`:`此英雄的核心三件裡沒有${a0.map(a=>a.n).join("／")}的裝備，先照統計核心`}</span></p>`:"";
   const intro=first+(!n?`<p class="small muted">還沒選海克斯，先照 OP.GG 統計。第 1 輪選完會告訴你第一件大裝，第 2 輪選完定案剩下的出裝。</p>`
     :!has?`<p class="small muted">你選的海克斯（${S.picks.filter(Boolean).map(p=>esc(p.name)).join("、")}）沒有偵測到魔攻、攻速這類屬性方向，所以出裝維持 OP.GG 統計。</p>`
     :`<p class="small muted">已依你選的海克斯（${S.picks.filter(Boolean).map(p=>esc(p.name)).join("、")}）調整：${changes.length?changes.map(esc).join("；"):"統計第一的裝備剛好就最契合，沒有更換"}。</p>`);
@@ -581,8 +602,10 @@ if(window.mayhemDesktop){
     window.mayhemDesktop.verdicts(LASTV);
   });
   // 選卡畫面消失 → 記錄這輪（記為推薦的那張；選別張可按 Ctrl+Shift+H 修改）
-  window.mayhemDesktop.onClosed(()=>{
-    const p=LASTV.find(x=>x.kind==="pick");LASTV=[];
+  window.mayhemDesktop.onClosed(d=>{
+    // 只記你實際點的那張（卡片消失時滑鼠所在的卡）；抓不到就不亂記，請你在面板點
+    const p=d&&d.chosen?{name:d.chosen}:null;LASTV=[];
+    if(!p){window.mayhemDesktop.recorded({text:"沒抓到你選哪張，請開面板點一下",ms:4000});return;}
     const r=S.picks.findIndex(x=>!x);
     if(!p||!model||r<0)return;
     S.picks[r]={name:p.name,auto:true};S.autoRec=r;
