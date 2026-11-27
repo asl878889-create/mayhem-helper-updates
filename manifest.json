@@ -1,6 +1,6 @@
 {
- "version": "2.8",
- "notes": "同一組卡晚點再選仍算同一輪，不會誤記到下一輪；手動選的輪鎖住",
+ "version": "2.9",
+ "notes": "提示訊息移到畫面最上方、變小",
  "files": {
   "app/aug_icons.json": "9e0b798b7918546d52711a95cab964f9e769bd785705948a1717d80d34b3b15f",
   "app/augments.json": "cc45395e0989116e58dc292c150a2aa055130b794f8cf218446336fea4d5ac25",
@@ -12,12 +12,12 @@
   "bubble.html": "a77ef229728b87ef0e69ec47415bdf574e191d32782fecf4bc7d213b47ea31d9",
   "icon.png": "4cbca280fc5adb63d3cc5d49d1c1bc74cdcbeef27ff8a78c741e6564d635b1bf",
   "main.js": "e8c3b4e170f362c3a49772b3fe025ee2589fed6e2573b764046daa11b40d18b9",
-  "overlay.html": "dccb455dfac6a0ef2d24faa13d7535ebe15391fa02395d064a416236ecf5c544",
+  "overlay.html": "48f6f12f5740f401c76bfd514821f1251704812065704f3e0da5fdd62c0e689e",
   "package.json": "bb7e4cc18f9f2b18daba9df3b2e8c291e7bd1e2eaa1290d04c0bb0c0d865be59",
   "preload.js": "59c54719bc3add59eb8634ee2012b162e87b0f7df17d4eaa35f27ea5d9cbbeb7",
   "scanner.js": "6da72bde50ba2152fc5003db6d0ef885b1d8766e78d38a040549fa5154f23d5f",
   "updater.js": "24eeb1d75fbd6b55e848904d173d86c5a522346d7b940202b9373e1d6b78ec8d",
-  "version.txt": "c020bad937ece011339d7447ee0ac9fa11686eea100845466c64863f161899f1",
+  "version.txt": "f491e65f8d4b8dbec7621fcedaf1b7a4b21bf6cfe8070f407548a6334dc55ccd",
   "使用說明.txt": "2bf1eb8618ade06d7ca7a4e4a73ca9bbde55ddc5c63febf6cb20f09fb10bcdf6"
  }
 }
