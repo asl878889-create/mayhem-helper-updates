@@ -329,7 +329,7 @@ function renderChamp(){
    ${note?`<p class="note"><b>特殊玩法：</b>${esc(note.text)}${note.src?` <span class="small">（${esc(note.src)}）</span>`:""}</p>`:""}`;
 }
 function renderTabs(){
-  $("tabs").innerHTML=S.picks.map((p,i)=>`<button type="button" role="tab" class="tab${p?" done":""}" aria-selected="${i===S.round}" data-r="${i}"><b>第 ${i+1} 輪</b><span>${p?esc(p.name):"未選"}</span></button>`).join("");
+  $("tabs").innerHTML=S.picks.map((p,i)=>`<button type="button" role="tab" class="tab${p?" done":""}" aria-selected="${i===S.round}" data-r="${i}"><b>第 ${i+1} 輪${p?" 🔒":""}</b><span>${p?esc(p.name):"未選"}</span></button>`).join("");
 }
 function rowInfo(row){
   const n=row.name.trim(),a=AUG[n];if(!n)return"";
@@ -547,8 +547,10 @@ if(window.mayhemDesktop){
   // 讀卡結果 → 每張卡的建議，交給疊加層畫在卡片上
   let LASTV=[];
   window.mayhemDesktop.onCards(cards=>{
-    if(!model||S.round>3||S.picks[S.round]){window.mayhemDesktop.verdicts([]);return;}
-    const r=S.round,sc=cards.map(c=>({c,a:AUG[c.name],s:scoreOf(c.name,r)}));
+    // 永遠標示「第一個還沒選的輪」，已選的輪鎖住不動
+    const r=S.picks.findIndex(p=>!p);
+    if(!model||r<0){window.mayhemDesktop.verdicts([]);return;}
+    const sc=cards.map(c=>({c,a:AUG[c.name],s:scoreOf(c.name,r)}));
     const best=sc.reduce((x,y)=>y.s.total>x.s.total?y:x);
     LASTV=sc.map(o=>{
       const bl=baseline(o.a?o.a.tier:"gold"),v=rel(o.s.total);
@@ -570,9 +572,10 @@ if(window.mayhemDesktop){
   // 選卡畫面消失 → 記錄這輪（記為推薦的那張；選別張可按 Ctrl+Shift+H 修改）
   window.mayhemDesktop.onClosed(()=>{
     const p=LASTV.find(x=>x.kind==="pick");LASTV=[];
-    if(!p||!model||S.round>3||S.picks[S.round])return;
-    const r=S.round;S.picks[r]={name:p.name};
-    if(r<3){S.round++;S.colors[S.round]=S.colors[S.round]||S.colors[r];}
+    const r=S.picks.findIndex(x=>!x);
+    if(!p||!model||r<0)return;
+    S.picks[r]={name:p.name};
+    S.round=Math.min(3,r+1);if(r<3)S.colors[S.round]=S.colors[S.round]||S.colors[r];
     save();renderAll();
     window.mayhemDesktop.recorded({text:`第 ${r+1} 輪記為「${p.name}」（選了別張請按 Ctrl+Shift+H 修改）`,ms:5000});
     if(r<=1)sendBuild(true);

@@ -86,7 +86,7 @@ async function pollLive() {
       if (newGame && panel && panel.isVisible()) panel.hide(); // 開局自動收起面板，只留卡片標籤
       send(overlay, "toast", { text: `大亂鬥助手已連線：${c.name || c.key}，看到海克斯卡時會自動標示`, ms: 6000 });
       log("game", c);
-      session = null;
+      session = null; lastClosed = null;
     }
     send(panel, "status", { inGame: true, champ: c.name || c.key });
   } else {
@@ -98,7 +98,7 @@ async function pollLive() {
 
 /* ---------- 讀卡 ---------- */
 // 一次「選卡畫面」的狀態：每個卡位的名稱與是否已刷新過
-let session = null, misses = 0;
+let session = null, misses = 0, lastClosed = null;
 const REGION = { x: 0.08, y: 0.08, w: 0.84, h: 0.75 }; // 螢幕上掃描的範圍（比例）
 
 async function capture() {
@@ -107,7 +107,8 @@ async function capture() {
   const W = Math.round(d.bounds.width * sf), H = Math.round(d.bounds.height * sf);
   if (TEST_IMG) {
     let img = nativeImage.createFromPath(TEST_IMG), size = img.getSize();
-    if (TEST_CLOSE && Date.now() - T0 > TEST_CLOSE) img = nativeImage.createFromBitmap(Buffer.alloc(size.width * size.height * 4), size);
+    const dt = Date.now() - T0;
+    if (TEST_CLOSE && dt > TEST_CLOSE && !(process.argv.includes("--test-reopen") && dt > TEST_CLOSE + 6000)) img = nativeImage.createFromBitmap(Buffer.alloc(size.width * size.height * 4), size);
     const rect = { x: Math.round(size.width * REGION.x), y: Math.round(size.height * REGION.y), width: Math.round(size.width * REGION.w), height: Math.round(size.height * REGION.h) };
     return { png: img.crop(rect).toPNG(), rect, toDip: size.width / d.bounds.width, height: size.height, width: size.width };
   }
@@ -172,7 +173,16 @@ async function scanOnce(diag) {
       });
       // 卡位比對：同一位置換了名字 = 這張刷新過
       const W = cap.width / cap.toDip;
-      if (!session) session = { slots: cards.map((c) => ({ cx: c.cx, name: c.name, rerolled: false })) };
+      if (!session) {
+        // 剛記錄完（90 秒內）又看到卡，或有 2 張以上跟上次一樣 → 同一個選卡畫面：這輪已鎖住，不再標示、不再記錄
+        const names = cards.map((c) => c.name);
+        const same = lastClosed && (Date.now() - lastClosed.time < 90000 ||
+          names.filter((n) => lastClosed.names.includes(n)).length >= 2);
+        if (same) { session = lastClosed.session; session.locked = true; log("same screen, round locked", names); }
+        else session = { slots: cards.map((c) => ({ cx: c.cx, name: c.name, rerolled: false })) };
+        lastClosed = null;
+      }
+      session.seen = Date.now();
       cards.forEach((c) => {
         let s = session.slots.find((s) => Math.abs(s.cx - c.cx) < W * 0.08);
         if (!s) { s = { cx: c.cx, name: c.name, rerolled: false }; session.slots.push(s); }
@@ -180,13 +190,16 @@ async function scanOnce(diag) {
         c.rerolled = s.rerolled;
       });
       session.last = cards;
-      send(panel, "cards", cards);
+      if (session.locked) send(overlay, "cards", []);
+      else send(panel, "cards", cards);
     } else if (session) {
       send(overlay, "cards", []);   // 一沒看到卡片就先收標籤
-      // 連續幾次沒看到卡片 = 已經選完
-      if (++misses >= 2) {
-        send(panel, "closed", { names: (session.last || []).map((c) => c.name) });
+      // 卡片消失超過 4 秒才算選完（動畫、刷新閃爍不算）
+      if (Date.now() - (session.seen || 0) > 4000) {
+        const names = (session.last || []).map((c) => c.name);
+        if (!session.locked) send(panel, "closed", { names });
         send(overlay, "cards", []);
+        lastClosed = { time: Date.now(), names, session };
         session = null; misses = 0;
       }
     }
@@ -240,6 +253,7 @@ app.whenReady().then(async () => {
 });
 /* ---------- 自動更新（不在遊戲中才更新，更新完自動重開） ---------- */
 async function autoUpdate() {
+  if (!app.isPackaged) return;   // 開發／測試時不更新，避免蓋掉原始碼
   if (!inGame) {
     try {
       const r = await updater.check(__dirname, log);
