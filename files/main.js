@@ -24,9 +24,9 @@ const TEST_REOPEN = +((process.argv.find((a) => a.startsWith("--test-reopen=")) 
 /* ---------- 視窗 ---------- */
 function createPanel() {
   const wa = screen.getPrimaryDisplay().workArea;
-  const w = 300, h = Math.min(360, wa.height - 40);
+  const w = 300, h = Math.min(240, wa.height - 40);
   panel = new BrowserWindow({
-    width: w, height: h, x: wa.x + wa.width - w - 20, y: wa.y + 20, minWidth: 240, minHeight: 200,
+    width: w, height: h, x: wa.x + wa.width - w - 20, y: wa.y + 20, minWidth: 240, minHeight: 160,
     title: "大亂鬥助手", icon: path.join(__dirname, "icon.png"), frame: false, show: false,
     alwaysOnTop: true, backgroundColor: "#070d14",
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, backgroundThrottling: false },
@@ -145,11 +145,18 @@ async function capture() {
 }
 
 // 找出同一列（y 接近）的卡片名稱，至少 2 張才算選卡畫面
-function pickRow(found, H) {
+function pickRow(found, cap) {
+  const H = cap.height, W = cap.width;
+  const cy = (f) => cap.rect.y + (f.bbox.y0 + f.bbox.y1) / 2, cx = (f) => cap.rect.x + (f.bbox.x0 + f.bbox.x1) / 2;
+  // 選卡畫面的卡名在畫面中段；右下角的已選海克斯、計分板之類的字不算
+  const mid = found.filter((f) => cy(f) > H * 0.2 && cy(f) < H * 0.75);
   let best = [];
-  for (const f of found) {
-    const row = found.filter((g) => Math.abs((g.bbox.y0 + g.bbox.y1) / 2 - (f.bbox.y0 + f.bbox.y1) / 2) < H * 0.06);
-    if (row.length > best.length) best = row;
+  for (const f of mid) {
+    const row = mid.filter((g) => Math.abs(cy(g) - cy(f)) < H * 0.06).sort((p, q) => cx(p) - cx(q));
+    // 卡片之間距離很寬；擠在一起的字不是選卡畫面
+    const spread = [];
+    for (const g of row) if (!spread.length || cx(g) - cx(spread[spread.length - 1]) > W * 0.12) spread.push(g);
+    if (spread.length > best.length) best = spread;
   }
   return best.length >= 2 ? best.slice(0, 4) : [];
 }
@@ -171,11 +178,13 @@ async function scanOnce(diag) {
   if (scanning || !ocrReady || !NAMES.length) return;
   scanning = true;
   try {
+    // 截圖當下的滑鼠位置（辨識要花時間，等辨識完再讀滑鼠會晚 1 秒以上）
+    const cur = screen.getCursorScreenPoint().x;
     const cap = await capture();
     if (!cap) { if (diag) toast("截不到螢幕畫面"); log("capture null"); return; }
     const lines = await scanner.recognize(cap.png);
     const found = scanner.matchCards(lines, NAMES);
-    let row = pickRow(found, cap.height);
+    let row = pickRow(found, cap);
     if (diag && !row.length && found.length === 1 && found[0].score >= 0.9) row = found;   // 手動讀卡時只讀到一張也標
     if (diag) {
       const stamp = new Date().toISOString().replace(/[:.]/g, "-");
@@ -203,22 +212,23 @@ async function scanOnce(diag) {
           names.filter((n) => lastClosed.names.includes(n)).length >= 2);
         // 同一個畫面又出現 = 剛剛是誤判選完：撤銷自動記錄，繼續標示這一輪
         if (same) { session = lastClosed.session; send(panel, "reopen", {}); log("same screen again, undo auto record", names); }
-        else session = { slots: cards.map((c) => ({ cx: c.cx, name: c.name, rerolled: false })) };
+        else { session = { slots: cards.map((c) => ({ cx: c.cx, name: c.name, rerolled: false })) }; log("cards", names); }
         lastClosed = null;
       }
-      session.seen = Date.now(); session.cursorX = null;
+      session.seen = Date.now(); session.cursorX = null; session.lastCur = cur;
       cards.forEach((c) => {
         let s = session.slots.find((s) => Math.abs(s.cx - c.cx) < W * 0.08);
         if (!s) { s = { cx: c.cx, name: c.name, rerolled: false }; session.slots.push(s); }
-        if (s.name !== c.name) { s.rerolled = true; s.name = c.name; }
+        if (s.name !== c.name) { log("reroll", s.name, "->", c.name); s.rerolled = true; s.name = c.name; }
         c.rerolled = s.rerolled;
       });
       session.last = cards;
       send(panel, "cards", cards);
     } else if (session) {
-      send(overlay, "cards", []);   // 一沒看到卡片就先收標籤
+      // 連續 1.5 秒沒看到卡片才收標籤（滑鼠移到卡上的放大說明會暫時蓋住名字）
+      if (Date.now() - (session.seen || 0) > 1500) send(overlay, "cards", []);
       // 卡片剛消失時滑鼠在哪張卡上 = 你點的那張
-      if (session.cursorX == null) session.cursorX = screen.getCursorScreenPoint().x;
+      if (session.cursorX == null) session.cursorX = cur;
       // 卡片消失超過 15 秒才算選完（滑鼠移到卡上的說明、特效、刷新閃爍都不算）
       if (Date.now() - (session.seen || 0) > 15000) {
         const last = session.last || [], names = last.map((c) => c.name);
@@ -228,7 +238,13 @@ async function scanOnce(diag) {
           const gap = last.length > 1 ? Math.min(...last.slice(1).map((c, i) => Math.abs(c.cx - last[i].cx))) : 400;
           if (Math.abs(near.cx - session.cursorX) < gap * 0.6) chosen = near.name;   // 滑鼠要落在卡片範圍內才算
         }
-        log("closed", { names, chosen, cursorX: session.cursorX });
+        // 備援：卡片最後一次還在畫面上時滑鼠所在的卡
+        if (!chosen && session.lastCur != null && last.length) {
+          const near = last.reduce((a, b) => (Math.abs(b.cx - session.lastCur) < Math.abs(a.cx - session.lastCur) ? b : a));
+          const gap = last.length > 1 ? Math.min(...last.slice(1).map((c, i) => Math.abs(c.cx - last[i].cx))) : 400;
+          if (Math.abs(near.cx - session.lastCur) < gap * 0.6) chosen = near.name;
+        }
+        log("closed", { names, chosen, cursorX: session.cursorX, lastCur: session.lastCur, cardsX: last.map((c) => Math.round(c.cx)) });
         send(panel, "closed", { names, chosen });
         send(overlay, "cards", []);
         lastClosed = { time: Date.now(), names, session };

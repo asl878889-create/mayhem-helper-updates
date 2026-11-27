@@ -34,7 +34,7 @@ window.mayhemDesktop.onCards(list=>{
   clearTimeout(hideT);
   tags.innerHTML=(list||[]).map(c=>`<div class="tag ${c.kind}" style="left:${c.cx}px;top:${Math.max(60,c.top-14)}px"><b>${esc(c.label)}</b>${c.detail?`<span>${esc(c.detail).split("・").join("｜")}</span>`:""}</div>`).join("");
   // 保險：太久沒更新就自動清掉
-  if(list&&list.length)hideT=setTimeout(()=>{tags.innerHTML="";},2500);
+  if(list&&list.length)hideT=setTimeout(()=>{tags.innerHTML="";},6000);
 });
 window.mayhemDesktop.onToast(d=>{
   toast.textContent=d.text;toast.classList.add("on");clearTimeout(toastT);
