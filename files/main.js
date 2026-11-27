@@ -212,7 +212,14 @@ async function scanOnce(diag) {
           names.filter((n) => lastClosed.names.includes(n)).length >= 2);
         // 同一個畫面又出現 = 剛剛是誤判選完：撤銷自動記錄，繼續標示這一輪
         if (same) { session = lastClosed.session; send(panel, "reopen", {}); log("same screen again, undo auto record", names); }
-        else { session = { slots: cards.map((c) => ({ cx: c.cx, name: c.name, rerolled: false })) }; log("cards", names); }
+        else { session = { slots: cards.map((c) => ({ cx: c.cx, name: c.name, rerolled: false })) }; log("cards", names);
+          // 只讀到 1～2 張：自動存截圖和辨識文字，方便查哪張沒讀到
+          if (cards.length < 3) try {
+            const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+            fs.writeFileSync(path.join(logDir(), `少讀-${stamp}.png`), cap.png);
+            fs.writeFileSync(path.join(logDir(), `少讀-${stamp}.txt`), lines.map((l) => l.text.trim()).join("\r\n"));
+          } catch (e) { log(e); }
+        }
         lastClosed = null;
       }
       session.seen = Date.now(); session.cursorX = null; session.lastCur = cur;

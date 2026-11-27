@@ -1,6 +1,6 @@
 {
- "version": "2.3",
- "notes": "標題列顯示版本",
+ "version": "2.4",
+ "notes": "認卡更寬鬆（錯一個字也認得）、少讀時自動存截圖",
  "files": {
   "app/aug_icons.json": "9e0b798b7918546d52711a95cab964f9e769bd785705948a1717d80d34b3b15f",
   "app/augments.json": "cc45395e0989116e58dc292c150a2aa055130b794f8cf218446336fea4d5ac25",
@@ -11,13 +11,13 @@
   "app/notes.json": "84ffd43acf0ec56f14ba1675a30ac045f514a3c0b1b8d7e8481c07769b6c81ff",
   "bubble.html": "a77ef229728b87ef0e69ec47415bdf574e191d32782fecf4bc7d213b47ea31d9",
   "icon.png": "4cbca280fc5adb63d3cc5d49d1c1bc74cdcbeef27ff8a78c741e6564d635b1bf",
-  "main.js": "388b988873e420fcf7932206d6ecbde3738bffbdc1815da749f9dfcac4de3bb5",
+  "main.js": "1d0e12cb1c326c55c6d6e5aab4322590e1ad411b602dcd3d106846f091847aa7",
   "overlay.html": "2209d8fc95627e46e485848ed00659fa62e393f44947ce2b3aa32c58399b6a69",
   "package.json": "bb7e4cc18f9f2b18daba9df3b2e8c291e7bd1e2eaa1290d04c0bb0c0d865be59",
   "preload.js": "59c54719bc3add59eb8634ee2012b162e87b0f7df17d4eaa35f27ea5d9cbbeb7",
-  "scanner.js": "3271743af4efd93abec4f3b0df7a0b6df6add651c781e8dc0ed0ed2c66632eec",
+  "scanner.js": "6da72bde50ba2152fc5003db6d0ef885b1d8766e78d38a040549fa5154f23d5f",
   "updater.js": "24eeb1d75fbd6b55e848904d173d86c5a522346d7b940202b9373e1d6b78ec8d",
-  "version.txt": "8771a6c04174b7f719ebdeca5db87304a72a118a5629a5e2ce9ef7d62158b728",
+  "version.txt": "0814305f8cfb2f14744b7c7ce9da6768802df7bdd801d62be3e0d7caa0d84c81",
   "使用說明.txt": "2bf1eb8618ade06d7ca7a4e4a73ca9bbde55ddc5c63febf6cb20f09fb10bcdf6"
  }
 }

@@ -41,7 +41,8 @@ function matchCards(lines, names) {
     for (const n of names) {
       if (Math.abs(n.length - t.length) > 3) continue;
       const s = similarity(n, t);
-      const need = n.length <= 2 ? 1 : n.length <= 3 ? 0.8 : 0.62;
+      // 4～5 字的名稱錯一個字也要認得（例如「超遠射擊」讀成「超遠X擊」）
+      const need = n.length <= 2 ? 1 : n.length <= 3 ? 0.8 : n.length <= 5 ? 0.5 : 0.58;
       if (s >= need && (!best || s > best.s || (s === best.s && n.length > best.n.length))) best = { n, s };
     }
     if (best) found.push({ name: best.n, score: best.s, text: t, bbox: ln.bbox });
