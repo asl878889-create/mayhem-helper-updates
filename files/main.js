@@ -24,9 +24,9 @@ const TEST_REOPEN = +((process.argv.find((a) => a.startsWith("--test-reopen=")) 
 /* ---------- 視窗 ---------- */
 function createPanel() {
   const wa = screen.getPrimaryDisplay().workArea;
-  const w = 400, h = Math.min(480, wa.height - 40);
+  const w = 300, h = Math.min(360, wa.height - 40);
   panel = new BrowserWindow({
-    width: w, height: h, x: wa.x + wa.width - w - 20, y: wa.y + 20, minWidth: 320, minHeight: 240,
+    width: w, height: h, x: wa.x + wa.width - w - 20, y: wa.y + 20, minWidth: 240, minHeight: 200,
     title: "大亂鬥助手", icon: path.join(__dirname, "icon.png"), frame: false, show: false,
     alwaysOnTop: true, backgroundColor: "#070d14",
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, backgroundThrottling: false },
