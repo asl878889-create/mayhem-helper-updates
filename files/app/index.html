@@ -574,6 +574,7 @@ if(window.mayhemDesktop){
   bar.innerHTML=`<img src="${document.querySelector('link[rel=icon]').href}" alt=""><span class="t">大亂鬥助手</span><span class="s" id="live"></span>
     <button type="button" data-w="opacity" title="半透明（Ctrl+Shift+O）">◐</button><button type="button" data-w="min" title="縮小（Ctrl+Shift+H 叫回）">─</button><button type="button" class="x" data-w="close" title="關閉">✕</button>`;
   document.body.prepend(bar);
+  fetch("../version.txt").then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v.length<12)bar.querySelector(".t").textContent="大亂鬥助手 v"+v;}).catch(()=>{});
   bar.onclick=e=>{const b=e.target.closest("[data-w]");if(b)window.mayhemDesktop.win(b.dataset.w);};
   const lv=$("live");lv.textContent="等待遊戲開始…";
   window.mayhemDesktop.onChamp(d=>{if(Object.keys(CH).length)applyChamp(d.key,d.name,d.newGame);else PENDING=d;});
