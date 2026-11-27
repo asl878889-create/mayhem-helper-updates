@@ -46,7 +46,7 @@ bd.classList.add("nogame");
 window.mayhemDesktop.onBuild(d=>{
   if(d.toggle){bd.classList.toggle("off");return;}
   if(!d.rows)return;
-  bd.innerHTML=d.rows.map(r=>`<div class="g${r.k==="先"?" first":""}"><span>${esc(r.k)}</span>${r.items.map(i=>i.icon?`<img src="${i.icon}" alt="" title="${esc(i.n)}">`:`<span>${esc(i.n)}</span>`).join("")}</div>`).join("")+`<span class="x" title="關閉（Ctrl+Shift+B 叫回）">✕</span>`;
+  bd.innerHTML=d.rows.map(r=>`<div class="g${r.k==="先"?" first":""}"><span>${esc(r.k)}</span>${r.items.map(i=>i.icon?`<img src="${i.icon}" alt="" title="${esc(i.n)}">`:`<span>${esc(i.n)}</span>`).join("")}</div>`).join("");
 });
 // 只在遊戲中顯示；遊戲結束就消失，下一場開局再出現
 window.mayhemDesktop.onGame(d=>{bd.classList.toggle("nogame",!d.on);if(d.on)bd.classList.remove("off");if(!d.on)window.mayhemDesktop.overlayMouse(false);});

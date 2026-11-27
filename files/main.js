@@ -47,7 +47,7 @@ function createOverlay() {
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, backgroundThrottling: false },
   });
   overlay.setAlwaysOnTop(true, "screen-saver");
-  overlay.setIgnoreMouseEvents(true, { forward: true });   // 滑鼠穿透；移到出裝列的 ✕ 上才可點
+  overlay.setIgnoreMouseEvents(true);   // 完全穿透，不攔截滑鼠（轉送滑鼠事件會讓遊戲中滑鼠卡頓）
   overlay.setContentProtection(true);   // 截圖讀卡時不要拍到自己的標籤
   overlay.loadFile(path.join(__dirname, "overlay.html"));
   overlay.once("ready-to-show", () => overlay.showInactive());
@@ -127,7 +127,9 @@ const REGION = { x: 0.08, y: 0.08, w: 0.84, h: 0.75 }; // 螢幕上掃描的範�
 async function capture() {
   const d = screen.getPrimaryDisplay();
   const sf = d.scaleFactor || 1;
-  const W = Math.round(d.bounds.width * sf), H = Math.round(d.bounds.height * sf);
+  // 截圖最多 1080 高就夠讀卡名，2K／4K 螢幕不用全解析度（省 CPU）
+  const k = Math.min(1, 1080 / (d.bounds.height * sf));
+  const W = Math.round(d.bounds.width * sf * k), H = Math.round(d.bounds.height * sf * k);
   if (TEST_IMG) {
     let img = nativeImage.createFromPath(TEST_IMG), size = img.getSize();
     const dt = Date.now() - T0;
@@ -264,7 +266,7 @@ async function scanOnce(diag) {
 }
 function scanLoop() {
   const active = inGame || TEST;
-  (active ? scanOnce() : Promise.resolve()).finally(() => setTimeout(scanLoop, session ? 250 : 1200));
+  (active ? scanOnce() : Promise.resolve()).finally(() => setTimeout(scanLoop, session && Date.now() - (session.seen || 0) < 1500 ? 600 : 2000));
 }
 
 /* ---------- IPC ---------- */
@@ -274,7 +276,7 @@ ipcMain.on("verdicts", (_e, list) => { send(overlay, "cards", list); });
 ipcMain.on("recorded", (_e, d) => { send(overlay, "toast", d); });
 ipcMain.on("build", (_e, d) => { send(overlay, "build", d); });
 ipcMain.on("ready", () => { if (inGame && lastKey) send(panel, "champ", { key: lastKey, name: "", newGame: false }); });
-ipcMain.on("overlay-mouse", (_e, on) => { if (overlay) overlay.setIgnoreMouseEvents(!on, { forward: true }); });
+ipcMain.on("overlay-mouse", () => {});
 ipcMain.on("bubble-move", (_e, d) => {
   if (!bubble) return; const [x, y] = bubble.getPosition(); bubble.setPosition(Math.round(x + d.dx), Math.round(y + d.dy));
 });
