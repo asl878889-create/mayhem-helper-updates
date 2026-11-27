@@ -1,6 +1,6 @@
 {
- "version": "3.1",
- "notes": "出裝列移到上方中間，Ctrl+Shift+B 換位置",
+ "version": "3.2",
+ "notes": "出裝列可以直接拖曳移動",
  "files": {
   "app/aug_icons.json": "9e0b798b7918546d52711a95cab964f9e769bd785705948a1717d80d34b3b15f",
   "app/augments.json": "cc45395e0989116e58dc292c150a2aa055130b794f8cf218446336fea4d5ac25",
@@ -10,14 +10,15 @@
   "app/items.json": "f1144498a00bae1a224ed138f6b934e0ab0b70e11731b0f68dd27604784ddb18",
   "app/notes.json": "84ffd43acf0ec56f14ba1675a30ac045f514a3c0b1b8d7e8481c07769b6c81ff",
   "bubble.html": "a77ef229728b87ef0e69ec47415bdf574e191d32782fecf4bc7d213b47ea31d9",
+  "build.html": "41f6c9c379b51edaad0edac6f278c27dc231e07c3223d8efdd25281d1533641c",
   "icon.png": "4cbca280fc5adb63d3cc5d49d1c1bc74cdcbeef27ff8a78c741e6564d635b1bf",
-  "main.js": "db49baa3719c11bad64cc9e97e28b863aed7c5ed03edf039dfbcd5c0ae4dcf80",
+  "main.js": "dce9472b81dbff22a4f30c69c1105c5ef96bead577519539d6090366a25762fe",
   "overlay.html": "52e844cc0806c456d5582f61d14c4f9dc02fd803d0b69f93c4fd9a1640a4e67d",
   "package.json": "bb7e4cc18f9f2b18daba9df3b2e8c291e7bd1e2eaa1290d04c0bb0c0d865be59",
-  "preload.js": "59c54719bc3add59eb8634ee2012b162e87b0f7df17d4eaa35f27ea5d9cbbeb7",
+  "preload.js": "9a399473c5b77933cc7eb89f796c1425053c3428629623f3dbba386736004e24",
   "scanner.js": "eba1dc02c23c6542884f618d3c77568733dc8b63f088385ab75b0de7c9b3bfc5",
   "updater.js": "24eeb1d75fbd6b55e848904d173d86c5a522346d7b940202b9373e1d6b78ec8d",
-  "version.txt": "35efc6ded4e13f29a8d86e4f33294be0f59fcaaf3a56b538f9e34e60e3ae4f44",
-  "使用說明.txt": "357ba3be1684cce191f20c651cc234d619bda43fb5ffda2300d98fa568cbbdd6"
+  "version.txt": "3135d2d71bff77be4838a7102bbac5b87af7fd0b9aef3d416f963a5afbb19061",
+  "使用說明.txt": "263f05dadff585e7ace2c04a2b5987cc96d5d8a41b85537e4786c62be77bf3f2"
  }
 }

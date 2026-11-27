@@ -65,6 +65,27 @@ function createBubble() {
   bubble.setAlwaysOnTop(true, "screen-saver");
   bubble.loadFile(path.join(__dirname, "bubble.html"));
 }
+/* ---------- 出裝小視窗：可拖曳，位置會記住 ---------- */
+let buildWin = null, buildShown = true, buildHasRows = false;
+const BUILD_POS = () => path.join(app.getPath("userData"), "buildpos.json");
+function createBuildWin() {
+  const wa = screen.getPrimaryDisplay().workArea;
+  let pos = null; try { pos = JSON.parse(require("fs").readFileSync(BUILD_POS(), "utf8")); } catch {}
+  const w = 360, h = 40;
+  buildWin = new BrowserWindow({
+    width: w, height: h, x: pos ? pos.x : wa.x + Math.round((wa.width - w) / 2), y: pos ? pos.y : wa.y + 4,
+    frame: false, transparent: true, resizable: false, skipTaskbar: true, hasShadow: false,
+    alwaysOnTop: true, show: false, focusable: false,
+    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true },
+  });
+  buildWin.setAlwaysOnTop(true, "screen-saver");
+  buildWin.loadFile(path.join(__dirname, "build.html"));
+  buildWin.webContents.on("did-finish-load", () => send(panel, "buildreq"));
+}
+function syncBuild() {
+  if (!buildWin || buildWin.isDestroyed()) return;
+  if ((inGame || TEST) && buildShown && buildHasRows) buildWin.showInactive(); else buildWin.hide();
+}
 // 面板收起時顯示小按鈕，展開時藏起來
 function syncBubble() { if (!bubble || !panel) return; if (panel.isVisible()) bubble.hide(); else bubble.showInactive(); }
 const send = (w, ch, data) => { if (w && !w.isDestroyed()) w.webContents.send(ch, data); };
@@ -101,7 +122,7 @@ async function pollLive() {
     inGame = true; lastKey = c.key || c.name;
     if (newGame || changed) {
       send(panel, "champ", { ...c, newGame });
-      if (newGame) send(overlay, "game", { on: true });
+      if (newGame) { send(overlay, "game", { on: true }); buildShown = true; syncBuild(); }
       if (newGame && panel && panel.isVisible()) panel.hide(); // 開局自動收起面板，只留卡片標籤
       send(overlay, "toast", { text: `大亂鬥助手已連線：${c.name || c.key}，看到海克斯卡時會自動標示`, ms: 6000 });
       log("game", c);
@@ -114,7 +135,7 @@ async function pollLive() {
     send(panel, "status", { inGame: true, champ: c.name || c.key });
   } else {
     if (inGame) { send(panel, "status", { inGame: false }); send(overlay, "game", { on: false }); send(overlay, "cards", []); }
-    inGame = false;
+    inGame = false; syncBuild();
   }
   setTimeout(pollLive, inGame ? 5000 : 3000);
 }
@@ -281,7 +302,10 @@ ipcMain.on("names", (_e, names) => { NAMES = names || []; });
 // 面板算好每張卡的建議後回傳，轉給疊加層畫在卡片上
 ipcMain.on("verdicts", (_e, list) => { send(overlay, "cards", list); });
 ipcMain.on("recorded", (_e, d) => { send(overlay, "toast", d); });
-ipcMain.on("build", (_e, d) => { send(overlay, "build", d); });
+ipcMain.on("build", (_e, d) => { send(buildWin, "build", d); if (d && d.rows && d.rows.length) { buildHasRows = true; syncBuild(); } });
+ipcMain.on("build-size", (_e, d) => { if (buildWin && d && d.w > 0 && d.h > 0) buildWin.setSize(Math.min(1200, d.w), Math.min(200, d.h)); });
+ipcMain.on("build-move", (_e, d) => { if (!buildWin) return; const [x, y] = buildWin.getPosition(); buildWin.setPosition(Math.round(x + d.dx), Math.round(y + d.dy)); });
+ipcMain.on("build-save", () => { if (!buildWin) return; const [x, y] = buildWin.getPosition(); try { require("fs").writeFileSync(BUILD_POS(), JSON.stringify({ x, y })); } catch {} });
 ipcMain.on("ready", () => { if (inGame && lastKey) send(panel, "champ", { key: lastKey, name: "", newGame: false }); });
 ipcMain.on("overlay-mouse", () => {});
 ipcMain.on("bubble-move", (_e, d) => {
@@ -298,7 +322,7 @@ ipcMain.on("win", (_e, a) => {
 const KEYS = [
   ["H", "開／關面板", () => togglePanel()],
   ["S", "立即讀卡", () => scanOnce(true)],
-  ["B", "顯示／隱藏出裝", () => send(overlay, "build", { toggle: true })],
+  ["B", "顯示／隱藏出裝", () => (buildShown = !buildShown, syncBuild())],
   ["O", "面板半透明", () => { if (!panel) return; opaque = !opaque; panel.setOpacity(opaque ? 1 : 0.8); }],
 ];
 let keyReport = "";
@@ -334,13 +358,14 @@ app.whenReady().then(async () => {
   createPanel();
   createOverlay();
   createBubble();
+  createBuildWin();
   const icon = nativeImage.createFromPath(path.join(__dirname, "icon.png")).resize({ width: 16, height: 16 });
   tray = new Tray(icon);
   tray.setToolTip("大亂鬥助手（Ctrl+Shift+H 開面板）");
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: "開啟／隱藏面板（Ctrl+Shift+H）", click: togglePanel },
     { label: "立即讀卡（Ctrl+Shift+S）", click: () => scanOnce(true) },
-    { label: "換出裝位置／隱藏（Ctrl+Shift+B）", click: () => send(overlay, "build", { toggle: true }) },
+    { label: "顯示／隱藏出裝（Ctrl+Shift+B）", click: () => (buildShown = !buildShown, syncBuild()) },
     { type: "separator" },
     { label: "以系統管理員身分重開（遊戲中快捷鍵沒反應時用）", click: relaunchAsAdmin },
     { label: "結束大亂鬥助手", click: () => { app.isQuitting = true; app.quit(); } },

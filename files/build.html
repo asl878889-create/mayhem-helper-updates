@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<style>
+html,body{margin:0;background:transparent;overflow:hidden;user-select:none;font-family:"Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif}
+#build{display:inline-flex;align-items:center;gap:6px;background:#0b141dd9;border:1px solid #6b5a33;border-radius:6px;padding:4px 6px;
+  color:#8d9aa6;font-size:11px;cursor:move;white-space:nowrap}
+#build:empty{display:none}
+#build .g{display:flex;align-items:center;gap:2px}
+#build .g+.g{border-left:1px solid #2a3a48;padding-left:6px}
+#build img{width:28px;height:28px;border-radius:3px;border:1px solid #3a3220;display:block;pointer-events:none}
+#build .g.first img{border-color:#f0c96a;box-shadow:0 0 0 1px #f0c96a}
+</style></head>
+<body><div id="build" title="按住拖曳移動（Ctrl+Shift+B 顯示／隱藏）"></div>
+<script>
+const bd=document.getElementById("build");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function fit(){const r=bd.getBoundingClientRect();window.mayhemDesktop.buildSize(Math.ceil(r.width)+2,Math.ceil(r.height)+2);}
+window.mayhemDesktop.onBuild(d=>{
+  if(!d||!d.rows)return;
+  bd.innerHTML=d.rows.map(r=>`<div class="g${r.k==="先"?" first":""}"><span>${esc(r.k)}</span>${r.items.map(i=>i.icon?`<img src="${i.icon}" alt="" title="${esc(i.n)}">`:`<span>${esc(i.n)}</span>`).join("")}</div>`).join("");
+  requestAnimationFrame(fit);
+});
+// 按住拖曳移動整個小視窗
+let down=null;
+bd.addEventListener("mousedown",e=>{down={x:e.screenX,y:e.screenY};});
+window.addEventListener("mousemove",e=>{
+  if(!down)return;const dx=e.screenX-down.x,dy=e.screenY-down.y;
+  if(dx||dy){window.mayhemDesktop.buildMove(dx,dy);down={x:e.screenX,y:e.screenY};}
+});
+window.addEventListener("mouseup",()=>{if(down)window.mayhemDesktop.buildSave();down=null;});
+</script></body></html>

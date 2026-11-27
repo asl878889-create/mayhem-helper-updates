@@ -17,5 +17,8 @@ contextBridge.exposeInMainWorld("mayhemDesktop", {
   verdicts: (list) => ipcRenderer.send("verdicts", list),
   recorded: (d) => ipcRenderer.send("recorded", d),
   build: (d) => ipcRenderer.send("build", d),
+  buildSize: (w, h) => ipcRenderer.send("build-size", { w, h }),
+  buildMove: (dx, dy) => ipcRenderer.send("build-move", { dx, dy }),
+  buildSave: () => ipcRenderer.send("build-save"),
   overlayMouse: (on) => ipcRenderer.send("overlay-mouse", on),
 });
