@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld("mayhemDesktop", {
   onStatus: on("status"),
   onCards: on("cards"),
   onClosed: on("closed"),
+  onReopen: on("reopen"),
   onToast: on("toast"),
   onBuild: on("build"),
   onBuildReq: on("buildreq"),

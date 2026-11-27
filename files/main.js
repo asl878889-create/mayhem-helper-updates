@@ -19,6 +19,7 @@ const TEST = process.argv.includes("--scan-always"); // 測試用：不在遊戲
 const TEST_IMG = (process.argv.find((a) => a.startsWith("--test-image=")) || "").slice(13); // 測試用：用圖片代替螢幕
 const TEST_CLOSE = +((process.argv.find((a) => a.startsWith("--test-close-after=")) || "").slice(19)) || 0; // 測試用：幾毫秒後模擬選完
 const T0 = Date.now();
+const TEST_REOPEN = +((process.argv.find((a) => a.startsWith("--test-reopen=")) || "").slice(14)) || 0;
 
 /* ---------- 視窗 ---------- */
 function createPanel() {
@@ -128,7 +129,7 @@ async function capture() {
   if (TEST_IMG) {
     let img = nativeImage.createFromPath(TEST_IMG), size = img.getSize();
     const dt = Date.now() - T0;
-    if (TEST_CLOSE && dt > TEST_CLOSE && !(process.argv.includes("--test-reopen") && dt > TEST_CLOSE + 6000)) img = nativeImage.createFromBitmap(Buffer.alloc(size.width * size.height * 4), size);
+    if (TEST_CLOSE && dt > TEST_CLOSE && !(TEST_REOPEN && dt > TEST_CLOSE + TEST_REOPEN)) img = nativeImage.createFromBitmap(Buffer.alloc(size.width * size.height * 4), size);
     const rect = { x: Math.round(size.width * REGION.x), y: Math.round(size.height * REGION.y), width: Math.round(size.width * REGION.w), height: Math.round(size.height * REGION.h) };
     return { png: img.crop(rect).toPNG(), rect, toDip: size.width / d.bounds.width, height: size.height, width: size.width };
   }
@@ -196,9 +197,10 @@ async function scanOnce(diag) {
       if (!session) {
         // 剛記錄完（90 秒內）又看到卡，或有 2 張以上跟上次一樣 → 同一個選卡畫面：這輪已鎖住，不再標示、不再記錄
         const names = cards.map((c) => c.name);
-        const same = lastClosed && (Date.now() - lastClosed.time < 90000 ||
+        const same = lastClosed && (Date.now() - lastClosed.time < 120000 ||
           names.filter((n) => lastClosed.names.includes(n)).length >= 2);
-        if (same) { session = lastClosed.session; session.locked = true; log("same screen, round locked", names); }
+        // 同一個畫面又出現 = 剛剛是誤判選完：撤銷自動記錄，繼續標示這一輪
+        if (same) { session = lastClosed.session; send(panel, "reopen", {}); log("same screen again, undo auto record", names); }
         else session = { slots: cards.map((c) => ({ cx: c.cx, name: c.name, rerolled: false })) };
         lastClosed = null;
       }
@@ -210,14 +212,13 @@ async function scanOnce(diag) {
         c.rerolled = s.rerolled;
       });
       session.last = cards;
-      if (session.locked) send(overlay, "cards", []);
-      else send(panel, "cards", cards);
+      send(panel, "cards", cards);
     } else if (session) {
       send(overlay, "cards", []);   // 一沒看到卡片就先收標籤
-      // 卡片消失超過 4 秒才算選完（動畫、刷新閃爍不算）
-      if (Date.now() - (session.seen || 0) > 4000) {
+      // 卡片消失超過 15 秒才算選完（滑鼠移到卡上的說明、特效、刷新閃爍都不算）
+      if (Date.now() - (session.seen || 0) > 15000) {
         const names = (session.last || []).map((c) => c.name);
-        if (!session.locked) send(panel, "closed", { names });
+        send(panel, "closed", { names });
         send(overlay, "cards", []);
         lastClosed = { time: Date.now(), names, session };
         session = null; misses = 0;

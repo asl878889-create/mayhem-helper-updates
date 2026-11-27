@@ -532,7 +532,7 @@ $("round").addEventListener("click",e=>{
   if(ch){S.colors[S.round]=ch.dataset.col;QUERY="";const q=$("aq");if(q)q.value="";
     document.querySelectorAll("#round [data-col]").forEach(b=>b.setAttribute("aria-pressed",b===ch));save();renderBands();return;}
   const bc=e.target.closest(".bchip,.rrow");
-  if(bc){S.picks[S.round]={name:bc.dataset.aug};
+  if(bc){S.picks[S.round]={name:bc.dataset.aug};S.autoRec=null;
     if(S.round<3){S.round++;S.colors[S.round]=S.colors[S.round]||S.colors[S.round-1];}QUERY="";save();renderAll();window.scrollTo({top:0,behavior:"smooth"});return;}
   if(e.target.id==="unlock"){for(let k=S.round;k<4;k++)S.picks[k]=null;save();renderAll();return;}
   if(e.target.id==="reset"){S.picks=[null,null,null,null];S.rows=[[],[],[],[]];S.round=0;QUERY="";save();renderAll();}
@@ -586,13 +586,19 @@ if(window.mayhemDesktop){
     const p=LASTV.find(x=>x.kind==="pick");LASTV=[];
     const r=S.picks.findIndex(x=>!x);
     if(!p||!model||r<0)return;
-    S.picks[r]={name:p.name};
+    S.picks[r]={name:p.name,auto:true};S.autoRec=r;
     S.round=Math.min(3,r+1);if(r<3)S.colors[S.round]=S.colors[S.round]||S.colors[r];
     save();renderAll();
     window.mayhemDesktop.recorded({text:`第 ${r+1} 輪記為「${p.name}」（選了別張請按 Ctrl+Shift+H 修改）`,ms:5000});
     if(r<=1)sendBuild(true);
   });
-  window.mayhemDesktop.onBuildReq&&window.mayhemDesktop.onBuildReq(()=>sendBuild(true));
+  // 同一個選卡畫面又出現：撤銷剛剛的自動記錄（手動選的不動）
+  window.mayhemDesktop.onReopen&&window.mayhemDesktop.onReopen(()=>{
+    const r=S.autoRec;
+    if(r==null||!S.picks[r]||!S.picks[r].auto)return;
+    S.picks[r]=null;S.autoRec=null;S.round=r;save();renderAll();
+  });
+    window.mayhemDesktop.onBuildReq&&window.mayhemDesktop.onBuildReq(()=>sendBuild(true));
   window.mayhemDesktop.onStatus(d=>{lv.textContent=d.inGame?`● 已連線：${d.champ}`:"等待遊戲開始…";lv.classList.toggle("on",!!d.inGame);});
 }
 load();
