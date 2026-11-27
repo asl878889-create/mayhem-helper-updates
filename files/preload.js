@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld("mayhemDesktop", {
   onToast: on("toast"),
   onBuild: on("build"),
   onBuildReq: on("buildreq"),
+  onGame: on("game"),
   ready: () => ipcRenderer.send("ready"),
   win: (a) => ipcRenderer.send("win", a),
   bubbleMove: (dx, dy) => ipcRenderer.send("bubble-move", { dx, dy }),
@@ -16,4 +17,5 @@ contextBridge.exposeInMainWorld("mayhemDesktop", {
   verdicts: (list) => ipcRenderer.send("verdicts", list),
   recorded: (d) => ipcRenderer.send("recorded", d),
   build: (d) => ipcRenderer.send("build", d),
+  overlayMouse: (on) => ipcRenderer.send("overlay-mouse", on),
 });

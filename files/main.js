@@ -47,11 +47,11 @@ function createOverlay() {
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, backgroundThrottling: false },
   });
   overlay.setAlwaysOnTop(true, "screen-saver");
-  overlay.setIgnoreMouseEvents(true);   // 滑鼠穿透，點擊直接到遊戲
+  overlay.setIgnoreMouseEvents(true, { forward: true });   // 滑鼠穿透；移到出裝列的 ✕ 上才可點
   overlay.setContentProtection(true);   // 截圖讀卡時不要拍到自己的標籤
   overlay.loadFile(path.join(__dirname, "overlay.html"));
   overlay.once("ready-to-show", () => overlay.showInactive());
-  overlay.webContents.on("did-finish-load", () => send(panel, "buildreq"));   // 疊加層載入後補送出裝
+  overlay.webContents.on("did-finish-load", () => { send(panel, "buildreq"); send(overlay, "game", { on: inGame || TEST }); });   // 疊加層載入後補送出裝
 }
 let bubble = null;
 function createBubble() {
@@ -101,6 +101,7 @@ async function pollLive() {
     inGame = true; lastKey = c.key || c.name;
     if (newGame || changed) {
       send(panel, "champ", { ...c, newGame });
+      if (newGame) send(overlay, "game", { on: true });
       if (newGame && panel && panel.isVisible()) panel.hide(); // 開局自動收起面板，只留卡片標籤
       send(overlay, "toast", { text: `大亂鬥助手已連線：${c.name || c.key}，看到海克斯卡時會自動標示`, ms: 6000 });
       log("game", c);
@@ -112,7 +113,7 @@ async function pollLive() {
     }
     send(panel, "status", { inGame: true, champ: c.name || c.key });
   } else {
-    if (inGame) send(panel, "status", { inGame: false });
+    if (inGame) { send(panel, "status", { inGame: false }); send(overlay, "game", { on: false }); send(overlay, "cards", []); }
     inGame = false;
   }
   setTimeout(pollLive, inGame ? 5000 : 3000);
@@ -250,6 +251,7 @@ ipcMain.on("verdicts", (_e, list) => { send(overlay, "cards", list); });
 ipcMain.on("recorded", (_e, d) => { send(overlay, "toast", d); });
 ipcMain.on("build", (_e, d) => { send(overlay, "build", d); });
 ipcMain.on("ready", () => { if (inGame && lastKey) send(panel, "champ", { key: lastKey, name: "", newGame: false }); });
+ipcMain.on("overlay-mouse", (_e, on) => { if (overlay) overlay.setIgnoreMouseEvents(!on, { forward: true }); });
 ipcMain.on("bubble-move", (_e, d) => {
   if (!bubble) return; const [x, y] = bubble.getPosition(); bubble.setPosition(Math.round(x + d.dx), Math.round(y + d.dy));
 });

@@ -222,7 +222,7 @@ html.desktop input[type=text]{padding:5px 8px}
   <section class="panel" id="recap" hidden></section>
   <section class="panel" id="plan"></section>
 
-  <p class="alert">海克斯表現分數、熱門度與出裝來自 <a href="https://op.gg/lol/modes/aram" target="_blank" rel="noopener">OP.GG</a> 官方資料介面，抓取日期見下方。表現分數是 OP.GG 的綜合指標，不是勝率。熱門度很低的海克斯樣本少，已往英雄平均值修正，避免冷門海克斯分數虛高。出裝來自一般 ARAM 統計，因為 OP.GG 沒有提供大亂鬥專屬出裝。第 4～6 件會依你選的海克斯重排：每對上一個海克斯標籤加 2 個百分點勝率，核心三件維持統計。海克斯顏色與效果文字來自 <a href="https://raw.communitydragon.org/latest/" target="_blank" rel="noopener">CommunityDragon</a>。我假設刷新後舊卡拿不回來。</p>
+  <p class="alert">海克斯表現分數、熱門度與出裝來自 <a href="https://op.gg/lol/modes/aram" target="_blank" rel="noopener">OP.GG</a> 官方資料介面，抓取日期見下方。表現分數是 OP.GG 的綜合指標，不是勝率。熱門度很低的海克斯樣本少，已往英雄平均值修正，避免冷門海克斯分數虛高。出裝來自一般 ARAM 統計，因為 OP.GG 沒有提供大亂鬥專屬出裝。第 4～6 件會依你選的海克斯重排：對上已選海克斯標籤的裝備會往前排，核心三件維持統計。海克斯顏色與效果文字來自 <a href="https://raw.communitydragon.org/latest/" target="_blank" rel="noopener">CommunityDragon</a>。我假設刷新後舊卡拿不回來。</p>
 </main>
 
 <script>
@@ -338,7 +338,7 @@ function renderChamp(){
   if(!c){$("cinfo").innerHTML=`<p class="small muted">${S.champ?"找不到這個英雄，請從清單挑選。":"選好英雄後，下面的評分、最想抽到和出裝都會換成該英雄的數據。"}</p>`;return;}
   const dir=Object.entries(model?model.dir:{}).filter(([,v])=>v>=.25).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([t])=>TAGZH[t]);
   const note=NOTES[c.key];
-  $("cinfo").innerHTML=`<div class="stats"><span>ARAM 場數 <b>${(c.games||0).toLocaleString()}</b></span><span>勝率 <b>${c.wr!=null?pct(c.wr):"—"}</b></span><span>OP.GG 收錄海克斯 <b>${(c.augs||[]).length}</b></span>${dir.length?`<span>出裝方向：<b>${dir.join("、")}</b></span>`:""}</div>
+  $("cinfo").innerHTML=`<div class="stats"><span>ARAM 場數 <b>${(c.games||0).toLocaleString()}</b></span><span>OP.GG 收錄海克斯 <b>${(c.augs||[]).length}</b></span>${dir.length?`<span>出裝方向：<b>${dir.join("、")}</b></span>`:""}</div>
    ${note?`<p class="note"><b>特殊玩法：</b>${esc(note.text)}${note.src?` <span class="small">（${esc(note.src)}）</span>`:""}</p>`:""}`;
 }
 function renderTabs(){
@@ -445,7 +445,7 @@ function itemScore(g,cnt){
 const itemIcon=n=>`<span class="it">${(ITEMS[n]||{}).icon?`<img src="${ITEMS[n].icon}" alt="">`:""}${esc(n)}</span>`;
 function itemRow(k,g,extra){
   if(!g)return"";const wr=g.play?g.win/g.play:0;
-  return`<div class="irow"><span class="k">${k}</span><div class="main"><div class="line">${g.items.map(itemIcon).join('<span class="arrow">→</span>')}</div><div class="meta">${(extra||"").trim()}</div></div><span class="wr">勝率 ${pct(wr)}<br>${g.play.toLocaleString()} 場</span></div>`;
+  return`<div class="irow"><span class="k">${k}</span><div class="main"><div class="line">${g.items.map(itemIcon).join('<span class="arrow">→</span>')}</div><div class="meta">${(extra||"").trim()}</div></div><span class="wr">${g.play.toLocaleString()} 場</span></div>`;
 }
 /* 海克斯指定的裝備（任務／升級類），選到就把這些裝備排最前面 */
 const AUG_ITEMS={"究極九頭蛇":["狂怒九頭蛇","瀆神九頭蛇","泰坦九頭蛇"],"升級狂怒九頭蛇":["狂怒九頭蛇"],

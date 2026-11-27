@@ -16,7 +16,9 @@ html,body{margin:0;width:100%;height:100%;background:transparent;overflow:hidden
 #toast.on{opacity:1}
 #build{position:absolute;left:8px;top:8px;background:#0b141dd9;border:1px solid #6b5a33;border-radius:6px;padding:4px 6px;
   display:flex;align-items:center;gap:6px;color:#8d9aa6;font-size:11px;transition:opacity .3s}
-#build.off{opacity:0}
+#build.off,#build.nogame{display:none}
+#build .x{pointer-events:auto;cursor:pointer;color:#8d9aa6;font-size:13px;padding:0 2px 0 4px;line-height:1}
+#build .x:hover{color:#ff8a8a}
 #build:empty{display:none}
 #build .g{display:flex;align-items:center;gap:2px}
 #build .g+.g{border-left:1px solid #2a3a48;padding-left:6px}
@@ -40,9 +42,16 @@ window.mayhemDesktop.onToast(d=>{
 });
 const bd=document.getElementById("build");
 // 出裝常駐左上角；Ctrl+Shift+B 切換顯示
+bd.classList.add("nogame");
 window.mayhemDesktop.onBuild(d=>{
   if(d.toggle){bd.classList.toggle("off");return;}
   if(!d.rows)return;
-  bd.innerHTML=d.rows.map(r=>`<div class="g${r.k==="先"?" first":""}"><span>${esc(r.k)}</span>${r.items.map(i=>i.icon?`<img src="${i.icon}" alt="" title="${esc(i.n)}">`:`<span>${esc(i.n)}</span>`).join("")}</div>`).join("");
+  bd.innerHTML=d.rows.map(r=>`<div class="g${r.k==="先"?" first":""}"><span>${esc(r.k)}</span>${r.items.map(i=>i.icon?`<img src="${i.icon}" alt="" title="${esc(i.n)}">`:`<span>${esc(i.n)}</span>`).join("")}</div>`).join("")+`<span class="x" title="關閉（Ctrl+Shift+B 叫回）">✕</span>`;
 });
+// 只在遊戲中顯示；遊戲結束就消失，下一場開局再出現
+window.mayhemDesktop.onGame(d=>{bd.classList.toggle("nogame",!d.on);if(d.on)bd.classList.remove("off");if(!d.on)window.mayhemDesktop.overlayMouse(false);});
+// 滑鼠移到 ✕ 上才接收點擊，其餘地方照樣穿透到遊戲
+bd.addEventListener("mouseover",e=>{if(e.target.closest(".x"))window.mayhemDesktop.overlayMouse(true);});
+bd.addEventListener("mouseout",e=>{if(e.target.closest(".x"))window.mayhemDesktop.overlayMouse(false);});
+bd.addEventListener("click",e=>{if(e.target.closest(".x")){bd.classList.add("off");window.mayhemDesktop.overlayMouse(false);}});
 </script></body></html>
