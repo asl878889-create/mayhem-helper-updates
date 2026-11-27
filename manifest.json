@@ -1,6 +1,6 @@
 {
- "version": "1.5",
- "notes": "不再誤跳輪：15 秒才算選完，誤判會自動撤銷",
+ "version": "1.6",
+ "notes": "遊戲中也能更新",
  "files": {
   "app/aug_icons.json": "9e0b798b7918546d52711a95cab964f9e769bd785705948a1717d80d34b3b15f",
   "app/augments.json": "cc45395e0989116e58dc292c150a2aa055130b794f8cf218446336fea4d5ac25",
@@ -11,7 +11,7 @@
   "app/notes.json": "84ffd43acf0ec56f14ba1675a30ac045f514a3c0b1b8d7e8481c07769b6c81ff",
   "bubble.html": "a77ef229728b87ef0e69ec47415bdf574e191d32782fecf4bc7d213b47ea31d9",
   "icon.png": "4cbca280fc5adb63d3cc5d49d1c1bc74cdcbeef27ff8a78c741e6564d635b1bf",
-  "main.js": "1e5ccfa6c85e504faec709b835e5a2601b142ff47a0ae522f8f6f74691f1aea8",
+  "main.js": "8ca28fb281b6d750a3e3b4cf2e34c14980b33e32d7f7917c1688ee691cf7ec4f",
   "overlay.html": "f2809f4398c2ae0c164cc7272751dcc92d4851ee5d73b04f50c1058ef077c84d",
   "package.json": "bb7e4cc18f9f2b18daba9df3b2e8c291e7bd1e2eaa1290d04c0bb0c0d865be59",
   "preload.js": "a3ea1b7b8d31460f1b96b272c7d2edcf3c58ba6b82331a8f475a0b3ccc60a064",

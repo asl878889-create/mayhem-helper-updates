@@ -315,17 +315,23 @@ app.whenReady().then(async () => {
 /* ---------- 自動更新（不在遊戲中才更新，更新完自動重開） ---------- */
 async function autoUpdate() {
   if (!app.isPackaged) return;   // 開發／測試時不更新，避免蓋掉原始碼
-  if (!inGame) {
-    try {
-      const r = await updater.check(__dirname, log);
-      if (r.updated) {
-        toast(`大亂鬥助手已更新${r.version ? "到 " + r.version : ""}，重新啟動中…${r.notes ? "（" + r.notes + "）" : ""}`, 3000);
+  try {
+    const r = await updater.check(__dirname, log);
+    if (r.updated) {
+      if (inGame) {
+        // 遊戲中：檔案已更新，只重新載入面板和疊加層，不重開程式
+        if (panel) panel.reload();
+        if (overlay) overlay.reload();
+        if (bubble) bubble.reload();
+        setTimeout(() => toast(`已更新 ${r.version || ""}`, 2500), 1500);
+      } else {
+        toast(`已更新 ${r.version || ""}，重開中…`, 2500);
         setTimeout(() => { app.isQuitting = true; app.relaunch(); app.exit(0); }, 2500);
         return;
       }
-    } catch (e) { log("update check failed", String(e && e.message || e)); }
-  }
-  setTimeout(autoUpdate, 20 * 60 * 1000);
+    }
+  } catch (e) { log("update check failed", String(e && e.message || e)); }
+  setTimeout(autoUpdate, 10 * 60 * 1000);
 }
 app.on("will-quit", () => globalShortcut.unregisterAll());
 app.on("before-quit", () => { app.isQuitting = true; });
