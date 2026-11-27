@@ -171,6 +171,7 @@ function log(...a) { try { fs.appendFileSync(path.join(logDir(), "log.txt"), new
 const toast = (text, ms) => send(overlay, "toast", { text, ms: ms || 5000 });
 let ocrErr = "";
 
+const SKILL_CARDS = ["重金屬", "力量金屬", "鞭擊金屬", "末日金屬"];
 async function scanOnce(diag) {
   if (diag) {
     if (!ocrReady) { toast("讀卡元件還沒載入完成" + (ocrErr ? "：" + ocrErr : "，請等幾秒再按"), 8000); log("diag: ocr not ready", ocrErr); return; }
@@ -210,11 +211,14 @@ async function scanOnce(diag) {
       if (!session) {
         // 剛記錄完（90 秒內）又看到卡，或有 2 張以上跟上次一樣 → 同一個選卡畫面：這輪已鎖住，不再標示、不再記錄
         const names = cards.map((c) => c.name);
-        const same = lastClosed && (Date.now() - lastClosed.time < 120000 ||
-          names.filter((n) => lastClosed.names.includes(n)).length >= 2);
+        // 同一個畫面：剛選完不久，而且有 2 張以上同名
+        const same = lastClosed && Date.now() - lastClosed.time < 120000 &&
+          names.filter((n) => lastClosed.names.includes(n)).length >= 2;
+        // 技能強化卡（重金屬／力量金屬／鞭擊金屬／末日金屬）不是正式輪次：只標示不記錄
+        const extra = !same && names.some((n) => SKILL_CARDS.includes(n));
         // 同一個畫面又出現 = 剛剛是誤判選完：撤銷自動記錄，繼續標示這一輪
-        if (same) { session = lastClosed.session; send(panel, "reopen", {}); log("same screen again, undo auto record", names); }
-        else { session = { slots: cards.map((c) => ({ cx: c.cx, name: c.name, rerolled: false })) }; log("cards", names);
+        if (same) { session = lastClosed.session; if (!session.extra) send(panel, "reopen", {}); log("same screen again, undo auto record", names); }
+        else { session = { extra, slots: cards.map((c) => ({ cx: c.cx, name: c.name, rerolled: false })) }; log("cards", names);
           // 只讀到 1～2 張：自動存截圖和辨識文字，方便查哪張沒讀到
           if (cards.length < 3) try {
             const stamp = new Date().toISOString().replace(/[:.]/g, "-");
@@ -232,7 +236,7 @@ async function scanOnce(diag) {
         c.rerolled = s.rerolled;
       });
       session.last = cards;
-      send(panel, "cards", cards);
+      send(panel, "cards", session.extra ? cards.map((c) => ({ ...c, extra: true })) : cards);
     } else if (session) {
       // 連續 1.5 秒沒看到卡片才收標籤（滑鼠移到卡上的放大說明會暫時蓋住名字）
       if (Date.now() - (session.seen || 0) > 1500) send(overlay, "cards", []);
@@ -254,7 +258,7 @@ async function scanOnce(diag) {
           if (Math.abs(near.cx - session.lastCur) < gap * 0.6) chosen = near.name;
         }
         log("closed", { names, chosen, cursorX: session.cursorX, lastCur: session.lastCur, cardsX: last.map((c) => Math.round(c.cx)) });
-        send(panel, "closed", { names, chosen });
+        send(panel, "closed", { names, chosen, extra: !!session.extra });
         send(overlay, "cards", []);
         lastClosed = { time: Date.now(), names, session };
         session = null; misses = 0;

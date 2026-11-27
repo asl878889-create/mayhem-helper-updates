@@ -570,6 +570,7 @@ function applyChamp(key,name,newGame){
 let PENDING=null;
 if(window.mayhemDesktop){
   document.documentElement.classList.add("desktop");document.documentElement.dataset.theme="dark";
+  var PENDING_UNDO=false;
   const bar=document.createElement("div");bar.id="dtbar";
   bar.innerHTML=`<img src="${document.querySelector('link[rel=icon]').href}" alt=""><span class="t">大亂鬥助手</span><span class="s" id="live"></span>
     <button type="button" data-w="opacity" title="半透明（Ctrl+Shift+O）">◐</button><button type="button" data-w="min" title="縮小（Ctrl+Shift+H 叫回）">─</button><button type="button" class="x" data-w="close" title="關閉">✕</button>`;
@@ -581,9 +582,11 @@ if(window.mayhemDesktop){
   // 讀卡結果 → 每張卡的建議，交給疊加層畫在卡片上
   let LASTV=[];
   window.mayhemDesktop.onCards(cards=>{
+    if(PENDING_UNDO){PENDING_UNDO=false;if(!cards.some(c=>["重金屬","力量金屬","鞭擊金屬","末日金屬"].includes(c.name)))doReopen();}
     // 永遠標示「第一個還沒選的輪」，已選的輪鎖住不動
     // 4 輪都選完還出現卡（英雄技能強化等額外選卡）：照樣標示，用最後一輪的分數，不記錄
-    const r0=S.picks.findIndex(p=>!p),extra=r0<0,r=extra?S.picks.length-1:r0;
+    const SKC=["重金屬","力量金屬","鞭擊金屬","末日金屬"];
+    const r0=S.picks.findIndex(p=>!p),extra=r0<0||!!(cards[0]&&cards[0].extra)||cards.some(c=>SKC.includes(c.name)),r=r0<0?S.picks.length-1:extra?Math.max(0,r0-1):r0;
     if(!model){window.mayhemDesktop.verdicts([]);return;}
     const sc=cards.map(c=>({c,a:AUG[c.name],s:scoreOf(c.name,r)}));
     const best=sc.reduce((x,y)=>y.s.total>x.s.total?y:x);
@@ -591,14 +594,15 @@ if(window.mayhemDesktop){
       const bl=baseline(o.a?o.a.tier:"gold"),v=rel(o.s.total);
       let kind,label;
       if(o===best){kind="pick";label="★ 選這張";}
+      else if(extra){kind="keep";label="可選";}
       else if(o.s.total<bl){kind=o.c.rerolled?"weak":"reroll";label=o.c.rerolled?"偏弱（已刷過）":"↻ 刷新";}
       else{kind="keep";label="可留";}
-      const bits=[extra?`額外選卡 ${v}`:`第 ${r+1} 輪 ${v}`];
-      const prev=S.picks.slice(0,extra?S.picks.length:r).filter(Boolean).map(p=>p.name);
+      const bits=[extra?`技能強化 ${v}`:`第 ${r+1} 輪 ${v}`];
+      const prev=S.picks.slice(0,extra?r+1:r).filter(Boolean).map(p=>p.name);
       const good=prev.filter(p=>comboOf(o.c.name,p).bonus>0),bad=prev.filter(p=>comboOf(o.c.name,p).bonus<0);
       if(good.length)bits.push(`和「${good.join("、")}」連動`);
       if(bad.length)bits.push(`和「${bad.join("、")}」衝突`);
-      if(r===0){const pn=(PARTNERS[o.c.name]||[]).filter(y=>model.adj[y]).sort((a,b)=>model.adj[b].adj-model.adj[a].adj).slice(0,2);
+      if(r===0&&!extra){const pn=(PARTNERS[o.c.name]||[]).filter(y=>model.adj[y]).sort((a,b)=>model.adj[b].adj-model.adj[a].adj).slice(0,2);
         if(pn.length)bits.push(`可連動：${pn.join("、")}`);}
       return{...o.c,kind,label,detail:bits.join("・")};
     });
@@ -608,7 +612,7 @@ if(window.mayhemDesktop){
   window.mayhemDesktop.onClosed(d=>{
     // 只記你實際點的那張（卡片消失時滑鼠所在的卡）；抓不到就不亂記，請你在面板點
     const p=d&&d.chosen?{name:d.chosen}:null;LASTV=[];
-    if(S.picks.findIndex(x=>!x)<0)return;   // 額外選卡不記錄
+    if((d&&d.extra)||(d&&(d.names||[]).some(n=>["重金屬","力量金屬","鞭擊金屬","末日金屬"].includes(n)))||S.picks.findIndex(x=>!x)<0)return;   // 追加／額外選卡不記錄
     if(!p){window.mayhemDesktop.recorded({text:"沒抓到你選哪張，請開面板點一下",ms:4000});return;}
     const r=S.picks.findIndex(x=>!x);
     if(!p||!model||r<0)return;
@@ -619,11 +623,13 @@ if(window.mayhemDesktop){
     if(r<=1)sendBuild(true);
   });
   // 同一個選卡畫面又出現：撤銷剛剛的自動記錄（手動選的不動）
-  window.mayhemDesktop.onReopen&&window.mayhemDesktop.onReopen(()=>{
+  // 先記下，等看到是哪些卡再決定（技能強化卡不算同一個畫面）
+  window.mayhemDesktop.onReopen&&window.mayhemDesktop.onReopen(()=>{PENDING_UNDO=true;});
+  function doReopen(){
     const r=S.autoRec;
     if(r==null||!S.picks[r]||!S.picks[r].auto)return;
     S.picks[r]=null;S.autoRec=null;S.round=r;save();renderAll();
-  });
+  }
     window.mayhemDesktop.onBuildReq&&window.mayhemDesktop.onBuildReq(()=>sendBuild(true));
   window.mayhemDesktop.onStatus(d=>{lv.textContent=d.inGame?`● 已連線：${d.champ}`:"等待遊戲開始…";lv.classList.toggle("on",!!d.inGame);});
 }
