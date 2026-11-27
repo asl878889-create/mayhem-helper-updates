@@ -1,6 +1,6 @@
 {
- "version": "1.2",
- "notes": "每輪選完鎖住，不會再亂跳輪",
+ "version": "1.3",
+ "notes": "快捷鍵修正：防止重複開啟、加 Alt+Shift 備用、可用系統管理員重開",
  "files": {
   "app/aug_icons.json": "9e0b798b7918546d52711a95cab964f9e769bd785705948a1717d80d34b3b15f",
   "app/augments.json": "cc45395e0989116e58dc292c150a2aa055130b794f8cf218446336fea4d5ac25",
@@ -10,12 +10,12 @@
   "app/items.json": "f1144498a00bae1a224ed138f6b934e0ab0b70e11731b0f68dd27604784ddb18",
   "app/notes.json": "84ffd43acf0ec56f14ba1675a30ac045f514a3c0b1b8d7e8481c07769b6c81ff",
   "icon.png": "4cbca280fc5adb63d3cc5d49d1c1bc74cdcbeef27ff8a78c741e6564d635b1bf",
-  "main.js": "dc3922a95b78cac245e1df7b3b7bebf9022e3adce87191e2d040236bf07c632c",
+  "main.js": "a38fe04fb738101a67d86b85bdb5ad7f27c4dabbb93dfbf4f56fc10f6fe9277e",
   "overlay.html": "f2809f4398c2ae0c164cc7272751dcc92d4851ee5d73b04f50c1058ef077c84d",
   "package.json": "bb7e4cc18f9f2b18daba9df3b2e8c291e7bd1e2eaa1290d04c0bb0c0d865be59",
   "preload.js": "b6b613a8f490a8ddad62e032fb75dbea4b4f4a3b0d8e65a0f50986f653f8afc2",
   "scanner.js": "3271743af4efd93abec4f3b0df7a0b6df6add651c781e8dc0ed0ed2c66632eec",
   "updater.js": "24eeb1d75fbd6b55e848904d173d86c5a522346d7b940202b9373e1d6b78ec8d",
-  "使用說明.txt": "7e106f6688d1d66ef8edf1c192a054eb4023df3b463d3afaa14f121c72dee834"
+  "使用說明.txt": "2bf1eb8618ade06d7ca7a4e4a73ca9bbde55ddc5c63febf6cb20f09fb10bcdf6"
  }
 }

@@ -86,6 +86,10 @@ async function pollLive() {
       if (newGame && panel && panel.isVisible()) panel.hide(); // 開局自動收起面板，只留卡片標籤
       send(overlay, "toast", { text: `大亂鬥助手已連線：${c.name || c.key}，看到海克斯卡時會自動標示`, ms: 6000 });
       log("game", c);
+      if (!adminHinted && !isAdmin()) {
+        adminHinted = true;
+        setTimeout(() => toast("遊戲中快捷鍵沒反應的話：點右下角六角形圖示 →「以系統管理員身分重開」", 8000), 6500);
+      }
       session = null; lastClosed = null;
     }
     send(panel, "status", { inGame: true, champ: c.name || c.key });
@@ -225,7 +229,43 @@ ipcMain.on("win", (_e, a) => {
   else if (a === "opacity") { opaque = !opaque; panel.setOpacity(opaque ? 1 : 0.8); }
 });
 
+/* ---------- 快捷鍵：主要＋備用組合，註冊失敗會提示 ---------- */
+const KEYS = [
+  ["H", "開／關面板", () => togglePanel()],
+  ["S", "立即讀卡", () => scanOnce(true)],
+  ["B", "顯示出裝", () => send(panel, "buildreq")],
+  ["O", "面板半透明", () => { if (!panel) return; opaque = !opaque; panel.setOpacity(opaque ? 1 : 0.8); }],
+];
+let keyReport = "";
+function registerKeys() {
+  globalShortcut.unregisterAll();
+  const bad = [];
+  for (const [k, label, fn] of KEYS) {
+    const a = globalShortcut.register("Control+Shift+" + k, fn);
+    const b = globalShortcut.register("Alt+Shift+" + k, fn);   // 備用：Alt+Shift
+    if (!a && !b) bad.push(`${label}（Ctrl+Shift+${k}）`);
+    log("hotkey", k, { ctrl: a, alt: b });
+  }
+  keyReport = bad.length ? "這些快捷鍵被其他程式佔用：" + bad.join("、") : "";
+}
+function isAdmin() {
+  if (process.platform !== "win32") return true;
+  try { require("child_process").execSync("net session", { stdio: "ignore", windowsHide: true }); return true; } catch { return false; }
+}
+function relaunchAsAdmin() {
+  const exe = process.execPath.replace(/'/g, "''");
+  require("child_process").spawn("powershell.exe", ["-NoProfile", "-WindowStyle", "Hidden", "-Command", `Start-Sleep -Seconds 2; Start-Process -FilePath '${exe}' -Verb RunAs`], { detached: true, stdio: "ignore", windowsHide: true }).unref();
+  setTimeout(() => { app.isQuitting = true; app.quit(); }, 500);
+}
+let adminHinted = false;
+
+// 只允許開一個：重複開啟時把面板叫出來（兩個同時開會搶快捷鍵）
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) app.quit();
+app.on("second-instance", () => { if (panel) panel.showInactive(); });
+
 app.whenReady().then(async () => {
+  if (!gotLock) return;
   createPanel();
   createOverlay();
   const icon = nativeImage.createFromPath(path.join(__dirname, "icon.png")).resize({ width: 16, height: 16 });
@@ -236,17 +276,16 @@ app.whenReady().then(async () => {
     { label: "立即讀卡（Ctrl+Shift+S）", click: () => scanOnce(true) },
     { label: "顯示出裝（Ctrl+Shift+B）", click: () => send(panel, "buildreq") },
     { type: "separator" },
+    { label: "以系統管理員身分重開（遊戲中快捷鍵沒反應時用）", click: relaunchAsAdmin },
     { label: "結束大亂鬥助手", click: () => { app.isQuitting = true; app.quit(); } },
   ]));
   tray.on("click", togglePanel);
-  globalShortcut.register("CommandOrControl+Shift+H", togglePanel);
-  globalShortcut.register("CommandOrControl+Shift+S", () => scanOnce(true));
-  globalShortcut.register("CommandOrControl+Shift+B", () => send(panel, "buildreq"));
-  globalShortcut.register("CommandOrControl+Shift+O", () => { if (!panel) return; opaque = !opaque; panel.setOpacity(opaque ? 1 : 0.8); });
+  registerKeys();
   // 第一次執行沒有遊戲時，先打開面板讓使用者知道程式在跑
   panel.once("ready-to-show", () => { if (!inGame) panel.showInactive(); });
   pollLive();
   setTimeout(autoUpdate, 4000);
+  setTimeout(() => { if (keyReport) toast(keyReport + "；請改用 Alt+Shift+同一個字母，或點右下角圖示", 9000); }, 2500);
   const langDir = path.join(__dirname, "node_modules", "@tesseract.js-data", "chi_tra", "4.0.0_best_int");
   try { await scanner.init(langDir); ocrReady = true; log("ocr ready"); } catch (e) { ocrErr = String(e && e.message || e); log("ocr init", e); toast("讀卡元件載入失敗：" + ocrErr, 10000); }
   scanLoop();
