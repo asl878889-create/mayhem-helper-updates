@@ -171,6 +171,7 @@ function log(...a) { try { fs.appendFileSync(path.join(logDir(), "log.txt"), new
 const toast = (text, ms) => send(overlay, "toast", { text, ms: ms || 5000 });
 let ocrErr = "";
 
+const LANG_DIR = path.join(__dirname, "node_modules", "@tesseract.js-data", "chi_tra", "4.0.0_best_int");
 const SKILL_CARDS = ["重金屬", "力量金屬", "鞭擊金屬", "末日金屬"];
 async function scanOnce(diag) {
   if (diag) {
@@ -185,7 +186,8 @@ async function scanOnce(diag) {
     const cur = screen.getCursorScreenPoint().x;
     const cap = await capture();
     if (!cap) { if (diag) toast("截不到螢幕畫面"); log("capture null"); return; }
-    const lines = await scanner.recognize(cap.png);
+    // 辨識卡住（超過 8 秒）就放棄這次，避免之後都不再讀卡
+    const lines = await Promise.race([scanner.recognize(cap.png), new Promise((_, rej) => setTimeout(() => rej(new Error("ocr timeout")), 8000))]);
     const found = scanner.matchCards(lines, NAMES);
     let row = pickRow(found, cap);
     if (diag && !row.length && found.length === 1 && found[0].score >= 0.9) row = found;   // 手動讀卡時只讀到一張也標
@@ -265,7 +267,8 @@ async function scanOnce(diag) {
       }
     }
   } catch (e) {
-    console.error("scan", e); log("scan error", e); if (diag) toast("讀卡出錯：" + (e && e.message || e), 8000);
+    console.error("scan", e); log("scan error", e);
+    if (e && e.message === "ocr timeout") { ocrReady = false; scanner.restart(LANG_DIR).then(() => { ocrReady = true; log("ocr restarted"); }).catch((x) => log("ocr restart", x)); } if (diag) toast("讀卡出錯：" + (e && e.message || e), 8000);
   } finally { scanning = false; }
 }
 function scanLoop() {
@@ -349,7 +352,7 @@ app.whenReady().then(async () => {
   pollLive();
   setTimeout(autoUpdate, 4000);
   setTimeout(() => { if (keyReport) toast(keyReport + "；請改用 Alt+Shift+同一個字母，或點右下角圖示", 9000); }, 2500);
-  const langDir = path.join(__dirname, "node_modules", "@tesseract.js-data", "chi_tra", "4.0.0_best_int");
+  const langDir = LANG_DIR;
   try { await scanner.init(langDir); ocrReady = true; log("ocr ready"); } catch (e) { ocrErr = String(e && e.message || e); log("ocr init", e); toast("讀卡元件載入失敗：" + ocrErr, 10000); }
   scanLoop();
 });

@@ -53,6 +53,9 @@ function matchCards(lines, names) {
   return [...by.values()].sort((a, b) => a.bbox.x0 - b.bbox.x0);
 }
 
+// 辨識元件卡住時重開
+async function restart(langDir) { const w = worker; worker = null; try { if (w) await w.terminate(); } catch {} return init(langDir); }
+
 async function recognize(png) {
   const w = worker;
   const { data } = await w.recognize(png, {}, { blocks: true, text: false });
@@ -61,4 +64,4 @@ async function recognize(png) {
   return lines;
 }
 
-module.exports = { init, recognize, matchCards, similarity, clean };
+module.exports = { restart, init, recognize, matchCards, similarity, clean };
