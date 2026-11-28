@@ -246,7 +246,11 @@ const champ=()=>{const c=CH[S.champ]||null;if(!c)return null;
   const melee=S.picks.some(p=>p&&p.name==="拔劍吧");if(!melee)return c;
   if(_chC&&_chC.src===c)return _chC.v;
   const ok=g=>g&&!g.items.some(x=>RANGED_ONLY.includes(x));
-  const v={...c,core:c.core?{...c.core,items:c.core.items.filter(x=>!RANGED_ONLY.includes(x))}:c.core};
+  // 變近戰後的替代：近戰普攻流、吃攻速吸血（配合拔劍吧給的物攻／攻速／吸血）
+  const SUB=["殞落王者之劍","狂怒九頭蛇","鬼索的狂暴之刃","死亡之舞","三相之力","嗜血者"];
+  const coreItems=c.core?c.core.items:[],taken=new Set([...coreItems,...(c.boots?c.boots.items:[])]);
+  const items=coreItems.map(x=>{if(!RANGED_ONLY.includes(x))return x;const s=SUB.find(y=>!taken.has(y)&&ITEMS[y]);if(s)taken.add(s);return s;}).filter(Boolean);
+  const v={...c,core:c.core?{...c.core,items}:c.core};
   ["fourth","fifth","sixth"].forEach(k=>{if(c[k])v[k]=c[k].filter(ok);});
   if(c.boots&&!ok(c.boots))v.boots=null;
   _chC={src:c,v};return v;};
