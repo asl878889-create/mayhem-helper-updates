@@ -241,7 +241,7 @@ async function scanOnce(diag) {
         const extra = !same && names.some((n) => SKILL_CARDS.includes(n));
         // 同一個畫面又出現 = 剛剛是誤判選完：撤銷自動記錄，繼續標示這一輪
         if (same) { session = lastClosed.session; if (!session.extra) send(panel, "reopen", {}); log("same screen again, undo auto record", names); }
-        else { session = { extra, slots: cards.map((c) => ({ cx: c.cx, name: c.name, rerolled: false })) }; log("cards", names);
+        else { session = { extra, slots: cards.map((c) => ({ cx: c.cx, name: c.name, rerolled: false, top: c.top, h: c.h })) }; log("cards", names);
           // 只讀到 1～2 張：自動存截圖和辨識文字，方便查哪張沒讀到
           if (cards.length < 3) try {
             const stamp = new Date().toISOString().replace(/[:.]/g, "-");
@@ -252,12 +252,19 @@ async function scanOnce(diag) {
         lastClosed = null;
       }
       session.seen = Date.now(); session.cursorX = null; session.lastCur = cur;
+      // 穩定標籤：每個卡位記住名字；同一個新名字連續讀到 2 次才算真的刷新（避免讀錯一次標籤就亂跳）
       cards.forEach((c) => {
         let s = session.slots.find((s) => Math.abs(s.cx - c.cx) < W * 0.08);
-        if (!s) { s = { cx: c.cx, name: c.name, rerolled: false }; session.slots.push(s); }
-        if (s.name !== c.name) { log("reroll", s.name, "->", c.name); s.rerolled = true; s.name = c.name; }
-        c.rerolled = s.rerolled;
+        if (!s) { if (session.slots.length >= 4) return; s = { cx: c.cx, name: c.name, rerolled: false }; session.slots.push(s); }
+        s.top = c.top; s.h = c.h;
+        if (s.name === c.name) { s.pending = null; return; }
+        if (s.pending === c.name) s.pendN = (s.pendN || 0) + 1; else { s.pending = c.name; s.pendN = 1; }
+        if (s.pendN >= 2) { log("reroll", s.name, "->", c.name); s.rerolled = true; s.name = c.name; s.pending = null; }
       });
+      // 這次沒讀到的卡位沿用上次的名字，標籤不會少一張
+      const out = session.slots.filter((s) => s.top != null).sort((p, q) => p.cx - q.cx)
+        .map((s) => ({ name: s.name, cx: s.cx, top: s.top, h: s.h, rerolled: s.rerolled }));
+      cards.length = 0; cards.push(...out);
       session.last = cards;
       send(panel, "cards", session.extra ? cards.map((c) => ({ ...c, extra: true })) : cards);
     } else if (session) {
