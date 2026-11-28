@@ -240,7 +240,16 @@ function load(){try{const s=localStorage.getItem("mh_state3");if(s)S=Object.assi
 function save(){try{localStorage.setItem("mh_state3",JSON.stringify(S));}catch(_){}}
 const newRow=()=>({name:"",rerolled:false});
 function ensureRows(r){}
-const champ=()=>CH[S.champ]||null;
+// 選了「拔劍吧」會變近戰：遠程限定的裝備（芮蘭颶風箭）從出裝裡拿掉
+const RANGED_ONLY=["芮蘭颶風箭"];let _chC=null;
+const champ=()=>{const c=CH[S.champ]||null;if(!c)return null;
+  const melee=S.picks.some(p=>p&&p.name==="拔劍吧");if(!melee)return c;
+  if(_chC&&_chC.src===c)return _chC.v;
+  const ok=g=>g&&!g.items.some(x=>RANGED_ONLY.includes(x));
+  const v={...c,core:c.core?{...c.core,items:c.core.items.filter(x=>!RANGED_ONLY.includes(x))}:c.core};
+  ["fourth","fifth","sixth"].forEach(k=>{if(c[k])v[k]=c[k].filter(ok);});
+  if(c.boots&&!ok(c.boots))v.boots=null;
+  _chC={src:c,v};return v;};
 
 const ARCH=[
  {n:"大絕流",t:["ulthaste"]},{n:"技能轟炸流",t:["cdr","mana"]},{n:"魔攻爆發流",t:["ap"]},{n:"穿透流",t:["pen"]},

@@ -1,12 +1,12 @@
 {
- "version": "3.3",
- "notes": "標籤穩定：讀錯一次不會亂跳，沒讀到的卡沿用上次",
+ "version": "3.4",
+ "notes": "選拔劍吧後不再推薦芮蘭颶風箭",
  "files": {
   "app/aug_icons.json": "9e0b798b7918546d52711a95cab964f9e769bd785705948a1717d80d34b3b15f",
   "app/augments.json": "cc45395e0989116e58dc292c150a2aa055130b794f8cf218446336fea4d5ac25",
   "app/champions.json": "16c5eebc203ca56b840aedee983414169fa3d5ccd191a0bc7bf4c5b74bed8412",
   "app/combos.json": "8cb472f7c6161b6e765a8c88106e253127cf30c660b1b15a507fd41bce99d48d",
-  "app/index.html": "0e0ac0ce45bef3f8110c68cce260311028ee2badb7890cb0b11f84401d6e5941",
+  "app/index.html": "d5519d9ed504e11a108fce224b1f630b93f6114abd33f05a2ae39fd0fa1fc20a",
   "app/items.json": "f1144498a00bae1a224ed138f6b934e0ab0b70e11731b0f68dd27604784ddb18",
   "app/notes.json": "84ffd43acf0ec56f14ba1675a30ac045f514a3c0b1b8d7e8481c07769b6c81ff",
   "bubble.html": "a77ef229728b87ef0e69ec47415bdf574e191d32782fecf4bc7d213b47ea31d9",
@@ -18,7 +18,7 @@
   "preload.js": "9a399473c5b77933cc7eb89f796c1425053c3428629623f3dbba386736004e24",
   "scanner.js": "eba1dc02c23c6542884f618d3c77568733dc8b63f088385ab75b0de7c9b3bfc5",
   "updater.js": "24eeb1d75fbd6b55e848904d173d86c5a522346d7b940202b9373e1d6b78ec8d",
-  "version.txt": "8c92bebd740430af1b95f3b0deb80df3b03cc6f9d8417b1dffb75d5c37c707b5",
+  "version.txt": "72d73db944cf6d9a5f11d6c073c1dce0bde28a4d2341caf4ae976e858c62cabc",
   "使用說明.txt": "263f05dadff585e7ace2c04a2b5987cc96d5d8a41b85537e4786c62be77bf3f2"
  }
 }
