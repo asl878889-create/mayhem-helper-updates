@@ -1,12 +1,12 @@
 {
- "version": "3.7",
- "notes": "新增多組海克斯衝突提示",
+ "version": "3.8",
+ "notes": "輪次分頁排整齊",
  "files": {
   "app/aug_icons.json": "9e0b798b7918546d52711a95cab964f9e769bd785705948a1717d80d34b3b15f",
   "app/augments.json": "cc45395e0989116e58dc292c150a2aa055130b794f8cf218446336fea4d5ac25",
   "app/champions.json": "16c5eebc203ca56b840aedee983414169fa3d5ccd191a0bc7bf4c5b74bed8412",
   "app/combos.json": "cb0b624d3276c091acb7cec98221266998bc4828d295334e6364d34222fcc914",
-  "app/index.html": "0dc0d39e0b3de472087bff2200209905f2b35744c6d492a502077a97a62f4ebf",
+  "app/index.html": "69af4a301d82f08aab3dd6b12f887e4ca01ba6a5d98f0e7524cb92f51ba6bb77",
   "app/items.json": "f1144498a00bae1a224ed138f6b934e0ab0b70e11731b0f68dd27604784ddb18",
   "app/notes.json": "84ffd43acf0ec56f14ba1675a30ac045f514a3c0b1b8d7e8481c07769b6c81ff",
   "bubble.html": "a77ef229728b87ef0e69ec47415bdf574e191d32782fecf4bc7d213b47ea31d9",
@@ -18,7 +18,7 @@
   "preload.js": "9a399473c5b77933cc7eb89f796c1425053c3428629623f3dbba386736004e24",
   "scanner.js": "eba1dc02c23c6542884f618d3c77568733dc8b63f088385ab75b0de7c9b3bfc5",
   "updater.js": "24eeb1d75fbd6b55e848904d173d86c5a522346d7b940202b9373e1d6b78ec8d",
-  "version.txt": "b1133c6354aaff809f802709e53dacce82e609f9dc426c2da77dc68cf6fe64a0",
+  "version.txt": "0fa04adf7214e7f48f259079f7fae9332d5c37a43070769f3d052f1a98e2952f",
   "使用說明.txt": "263f05dadff585e7ace2c04a2b5987cc96d5d8a41b85537e4786c62be77bf3f2"
  }
 }
